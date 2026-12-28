@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # ExamPulse — Authentication Portal (v1)
 
 Modern, responsive authentication portal built with **Node.js, Express.js, EJS, JWT, MongoDB/Mongoose, Tailwind CSS v4, Preline UI, Lucide icons, SweetAlert2, and Vanilla JavaScript**.
@@ -130,3 +131,6 @@ Build and start in production:
 npm run build
 NODE_ENV=production npm start
 ```
+=======
+# exampulse
+>>>>>>> 376455aa07660fbd570cfa6104834a819266d294
