@@ -56,13 +56,26 @@ async function issueOtp({
       { upsert: true, new: true, setDefaultsOnInsert: true }
     );
 
-    await mailService.sendOtpEmail({
-      to: normalizedEmail,
-      otp,
-      purpose,
-      recipientName,
-      accountLabel,
-    });
+    try {
+      await mailService.sendOtpEmail({
+        to: normalizedEmail,
+        otp,
+        purpose,
+        recipientName,
+        accountLabel,
+      });
+    } catch (err) {
+      // Do not lock the user in cooldown if email delivery failed
+      if (existing) {
+        await OtpChallenge.updateOne(
+          { email: normalizedEmail, purpose },
+          { $set: { lastSentAt: existing.lastSentAt || null } }
+        ).catch(() => {});
+      } else {
+        await OtpChallenge.deleteOne({ email: normalizedEmail, purpose }).catch(() => {});
+      }
+      throw err;
+    }
   }
 
   return {

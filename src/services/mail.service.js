@@ -14,6 +14,9 @@ async function getTransporter() {
       host: env.mail.host,
       port: env.mail.port,
       secure: env.mail.secure,
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
       auth: {
         user: env.mail.user,
         pass: env.mail.pass,
@@ -94,6 +97,44 @@ function buildEmailLayout({ preheader, heading, bodyHtml, footerNote }) {
 </html>`;
 }
 
+function parseFromAddress(fromStr) {
+  const match = String(fromStr || '').match(/^\s*"?([^"<]+?)"?\s*<([^>]+)>\s*$/);
+  if (match) {
+    return { name: match[1].trim(), email: match[2].trim() };
+  }
+  return { name: env.app.name, email: String(fromStr || '').trim() };
+}
+
+async function sendViaBrevo({ from, to, subject, text, html }) {
+  if (!env.mail.brevoConfigured) {
+    throw new Error('Brevo API is not configured. Set BREVO_API_KEY.');
+  }
+  const sender = parseFromAddress(from);
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'api-key': env.mail.brevoApiKey,
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({
+      sender,
+      to: [{ email: to }],
+      subject,
+      htmlContent: html,
+      textContent: text,
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Brevo API failed (${res.status}): ${errText}`);
+  }
+
+  const data = await res.json();
+  return { mode: 'brevo', messageId: data.messageId || 'brevo-sent' };
+}
+
 async function sendMail({ to, subject, html, text, devMeta = null }) {
   if (env.mail.mode === 'console' && env.isDevelopment) {
     console.log('\n================ [DEV EMAIL PREVIEW] ================');
@@ -103,6 +144,16 @@ async function sendMail({ to, subject, html, text, devMeta = null }) {
     console.log(`Text:    ${text}`);
     console.log('=====================================================\n');
     return { mode: 'console', messageId: 'dev-console' };
+  }
+
+  if (env.mail.mode === 'brevo') {
+    return sendViaBrevo({
+      from: env.mail.from,
+      to,
+      subject,
+      text,
+      html,
+    });
   }
 
   const transporter = await getTransporter();
