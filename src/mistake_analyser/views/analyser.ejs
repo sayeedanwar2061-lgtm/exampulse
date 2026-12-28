@@ -1,0 +1,201 @@
+<%- include('../../../views/partials/app-start') %>
+
+<div
+  id="ma-root"
+  data-initial="<%= JSON.stringify(analyticsData || {}) %>"
+  class="space-y-6"
+>
+  <!-- Heading + Range Selector -->
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-2.5 sm:gap-3">
+      <span class="flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-600/15">
+        <i data-lucide="bar-chart-3" class="size-4 sm:size-5"></i>
+      </span>
+      <h1 class="text-lg sm:text-2xl font-bold tracking-tight text-slate-900">Mistakes Analyser</h1>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <select id="ma-global-exam-type" class="rounded-xl border-slate-200 bg-white px-3 py-1.5 sm:py-2 text-xs font-semibold text-slate-700 shadow-2xs">
+        <option value="all">All Exam Types</option>
+        <option value="scheduled">Scheduled</option>
+        <option value="mock">Mock</option>
+        <option value="practice">Practice</option>
+      </select>
+      <select id="ma-range-select" class="rounded-xl border-slate-200 bg-white px-3 py-1.5 sm:py-2 text-xs font-semibold text-slate-700 shadow-2xs">
+      <option value="all">All Time</option>
+      <option value="6m">Last 6 Months</option>
+      <option value="3m">Last 3 Months</option>
+      <option value="2m">Last 2 Months</option>
+      <option value="1m">Last 1 Month</option>
+      <option value="last_10">Last 10 Exams</option>
+      <option value="last_5">Last 5 Exams</option>
+    </select>
+    </div>
+  </div>
+
+  <!-- KPI Strip (compact 4-col row on mobile) -->
+  <div class="grid grid-cols-4 gap-2 sm:gap-3.5">
+    <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs">
+      <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">Accuracy</p>
+      <p id="ma-kpi-acc" class="mt-0.5 sm:mt-1 text-lg sm:text-2xl font-bold text-slate-900 tabular-nums"><%= analyticsData.summary?.overallAccuracy || 0 %>%</p>
+      <p id="ma-kpi-faced" class="hidden sm:block mt-0.5 text-[11px] text-slate-400 tabular-nums">
+        <%= analyticsData.summary?.correctCount || 0 %> / <%= analyticsData.summary?.totalQuestionsFaced || 0 %> correct
+      </p>
+    </div>
+
+    <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs">
+      <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">Wrong</p>
+      <p id="ma-kpi-wrong" class="mt-0.5 sm:mt-1 text-lg sm:text-2xl font-bold text-rose-600 tabular-nums"><%= analyticsData.summary?.wrongCount || 0 %></p>
+      <p id="ma-kpi-neg" class="hidden sm:block mt-0.5 text-[11px] text-slate-400 tabular-nums">
+        -<%= analyticsData.summary?.negativeMarksLost || 0 %> negative marks
+      </p>
+    </div>
+
+    <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs">
+      <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">Skipped</p>
+      <p id="ma-kpi-skip" class="mt-0.5 sm:mt-1 text-lg sm:text-2xl font-bold text-amber-600 tabular-nums"><%= analyticsData.summary?.unattemptedCount || 0 %></p>
+      <p id="ma-kpi-lost" class="hidden sm:block mt-0.5 text-[11px] text-slate-400 tabular-nums">
+        <%= analyticsData.summary?.totalMarksLost || 0 %> marks missed
+      </p>
+    </div>
+
+    <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs">
+      <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">Weak Nodes</p>
+      <p id="ma-kpi-weak" class="mt-0.5 sm:mt-1 text-lg sm:text-2xl font-bold text-indigo-600 tabular-nums"><%= analyticsData.summary?.weakNodesCount || 0 %></p>
+      <p class="hidden sm:block mt-0.5 text-[11px] text-slate-400">Below 50% accuracy</p>
+    </div>
+  </div>
+
+  <!-- 3-Tab Navigation -->
+  <div class="border-b border-slate-200 flex items-center gap-1 overflow-x-auto">
+    <button type="button" data-ma-tab="topics" class="ma-tab-btn px-4 py-2.5 text-xs font-semibold border-b-2 border-slate-900 text-slate-900 whitespace-nowrap">
+      Weak Topics
+    </button>
+    <button type="button" data-ma-tab="difficulty" class="ma-tab-btn px-4 py-2.5 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap">
+      Difficulty
+    </button>
+    <button type="button" data-ma-tab="mistakes" class="ma-tab-btn px-4 py-2.5 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap">
+      Mistakes List
+    </button>
+  </div>
+
+  <!-- TAB 1: Weakest Syllabus Nodes -->
+  <div data-ma-panel="topics" class="rounded-2xl border border-slate-200/80 bg-white shadow-2xs overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 class="text-sm font-bold text-slate-900">Syllabus Topic Performance</h2>
+        <p class="text-[11px] text-slate-500">Click any topic to view its mistakes.</p>
+      </div>
+      <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px]">
+        <button type="button" data-node-view="topics" class="ma-node-view-btn rounded-md bg-white px-2.5 py-1 font-semibold text-slate-900 shadow-2xs">
+          Weakest Topics
+        </button>
+        <button type="button" data-node-view="grouped" class="ma-node-view-btn rounded-md px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900">
+          By Subject
+        </button>
+      </div>
+    </div>
+    <div id="ma-nodes-list" class="divide-y divide-slate-100 max-h-[60vh] overflow-y-auto"></div>
+  </div>
+
+  <!-- TAB 2: Difficulty Breakdown -->
+  <div data-ma-panel="difficulty" class="hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xs overflow-hidden">
+    <div class="px-5 py-4 border-b border-slate-100">
+      <h2 class="text-sm font-bold text-slate-900">Accuracy by Difficulty</h2>
+      <p class="text-[11px] text-slate-500">Spot where marks are slipping across question levels.</p>
+    </div>
+    <div id="ma-diff-list" class="p-4 grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+  </div>
+
+  <!-- TAB 3: Mistakes Explorer (Filtered & Paginated) -->
+  <div id="ma-explorer-section" data-ma-panel="mistakes" class="hidden space-y-4">
+    <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs">
+      <div class="grid grid-cols-2 lg:grid-cols-7 gap-2 sm:gap-2.5">
+        <div class="col-span-2 relative">
+          <i data-lucide="search" class="size-3.5 sm:size-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input
+            type="search"
+            id="ma-search"
+            placeholder="Search question, exam, or node..."
+            class="w-full rounded-xl border-slate-200 bg-slate-50/50 pl-8 sm:pl-9 pr-3 py-1.5 sm:py-2 text-xs text-slate-800 focus:bg-white"
+          />
+        </div>
+
+        <select id="ma-node-filter" class="rounded-xl border-slate-200 bg-slate-50/50 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs text-slate-700">
+          <option value="all">All Syllabus Nodes</option>
+        </select>
+
+        <select id="ma-exam-filter" class="rounded-xl border-slate-200 bg-slate-50/50 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs text-slate-700">
+          <option value="all">All Exams</option>
+        </select>
+
+        <select id="ma-type-filter" class="rounded-xl border-slate-200 bg-slate-50/50 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs text-slate-700">
+          <option value="all">Wrong &amp; Skipped</option>
+          <option value="wrong">Wrong Only</option>
+          <option value="unattempted">Skipped Only</option>
+        </select>
+
+        <select id="ma-diff-filter" class="rounded-xl border-slate-200 bg-slate-50/50 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs text-slate-700">
+          <option value="all">All Difficulties</option>
+          <option value="easy">Easy</option>
+          <option value="medium">Medium</option>
+          <option value="hard">Hard</option>
+        </select>
+
+        <select id="ma-qtype-filter" class="rounded-xl border-slate-200 bg-slate-50/50 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs text-slate-700">
+          <option value="all">All Q Types</option>
+          <option value="mcq_single">MCQ Single</option>
+          <option value="mcq_multi">MCQ Multi</option>
+          <option value="true_false">True / False</option>
+          <option value="numerical">Numerical</option>
+          <option value="short_answer">Short Answer</option>
+        </select>
+
+        <select id="ma-speed-filter" class="rounded-xl border-slate-200 bg-slate-50/50 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs text-slate-700">
+          <option value="all">All Speeds</option>
+          <option value="rushed">Rushed (&lt; 15s)</option>
+          <option value="normal">Normal (15–90s)</option>
+          <option value="overthinking">Slow (&gt; 90s)</option>
+        </select>
+
+        <select id="ma-pyq-filter" class="rounded-xl border-slate-200 bg-slate-50/50 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs text-slate-700">
+          <option value="all">All (PYQ &amp; Regular)</option>
+          <option value="pyq">PYQ Only</option>
+          <option value="non_pyq">Non-PYQ Only</option>
+        </select>
+
+        <div class="col-span-2 lg:col-span-2 flex items-center gap-2">
+          <select id="ma-sort" class="flex-1 rounded-xl border-slate-200 bg-slate-50/50 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs text-slate-700">
+            <option value="recent">Sort: Recent</option>
+            <option value="marks_lost">Sort: Marks Lost</option>
+            <option value="time_spent">Sort: Slowest First</option>
+            <option value="time_asc">Sort: Fastest First</option>
+          </select>
+          <button type="button" id="ma-reset" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 sm:py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50">
+            Reset
+          </button>
+        </div>
+      </div>
+      <div id="ma-active-chips" class="hidden flex-wrap items-center gap-1.5 pt-2.5 mt-2.5 border-t border-slate-100"></div>
+    </div>
+
+    <div id="ma-mistakes-list" class="space-y-3"></div>
+
+    <!-- Pagination Footer -->
+    <div class="rounded-2xl border border-slate-200/80 bg-white px-4 sm:px-5 py-3 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-600">
+      <span id="ma-page-info">Showing 0 mistakes</span>
+      <div class="flex items-center gap-2">
+        <button type="button" id="ma-prev" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold hover:bg-slate-50 disabled:opacity-40" disabled>
+          ← Previous
+        </button>
+        <button type="button" id="ma-next" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold hover:bg-slate-50 disabled:opacity-40" disabled>
+          Next →
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../../../views/partials/app-end', {
+  pageScripts: ['/js/mistake_analyser/mistake-analyser.js']
+}) %>

@@ -1,0 +1,124 @@
+<%- include('./partials/auth-start', {
+  title: 'Complete organization setup',
+  maxWidthClass: 'max-w-[470px]',
+  topRightLink: { prefix: '', label: 'Cancel & return', href: '/login?type=organization' }
+}) %>
+
+<div class="rounded-2xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-sm shadow-slate-900/[0.03] lg:border-0 lg:p-0 lg:shadow-none">
+  <div class="mb-6">
+    <div class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/15 mb-3">
+      <i data-lucide="badge-check" class="size-3"></i>
+      Google Account Verified
+    </div>
+    <h2 class="text-2xl font-semibold tracking-tight text-slate-900">Finish organization setup</h2>
+    <p class="mt-1.5 text-sm text-slate-500">
+      Add your institution details and create a password so you can sign in with either Google or your official email &amp; password.
+    </p>
+  </div>
+
+  <!-- Verified Google Identity Card -->
+  <div class="mb-6 flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+    <% if (googleProfile.avatarUrl) { %>
+      <img src="<%= googleProfile.avatarUrl %>" alt="" class="size-10 rounded-full object-cover ring-1 ring-slate-200" referrerpolicy="no-referrer" />
+    <% } else { %>
+      <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-white">
+        <%= (googleProfile.fullName || googleProfile.email).slice(0, 2).toUpperCase() %>
+      </span>
+    <% } %>
+    <div class="min-w-0 flex-1">
+      <p class="text-sm font-medium text-slate-900 truncate"><%= googleProfile.fullName || 'Organization Admin' %></p>
+      <p class="text-xs text-slate-500 truncate"><%= googleProfile.email %></p>
+    </div>
+    <i data-lucide="lock" class="size-4 text-slate-400 shrink-0" title="Official email locked from Google"></i>
+  </div>
+
+  <form id="complete-google-org-form" class="space-y-4" novalidate>
+    <div class="space-y-1.5">
+      <label for="google-org-name" class="block text-[13px] font-medium text-slate-700">Organization name</label>
+      <input
+        id="google-org-name"
+        name="organizationName"
+        type="text"
+        required
+        placeholder="Apex Academy University"
+        class="block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs transition focus:border-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-900/5"
+      />
+      <p data-error-for="organizationName" class="hidden text-xs font-medium text-rose-600"></p>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+      <div class="space-y-1.5">
+        <label for="google-org-type" class="block text-[13px] font-medium text-slate-700">Institution type</label>
+        <select
+          id="google-org-type"
+          name="organizationType"
+          required
+          class="block w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-2xs transition focus:border-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-900/5"
+        >
+          <option value="">Select type</option>
+          <% organizationTypes.forEach(function(type) { %>
+            <option value="<%= type %>"><%= type %></option>
+          <% }); %>
+        </select>
+        <p data-error-for="organizationType" class="hidden text-xs font-medium text-rose-600"></p>
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="google-org-contact" class="block text-[13px] font-medium text-slate-700">Contact person</label>
+        <input
+          id="google-org-contact"
+          name="contactPerson"
+          type="text"
+          autocomplete="name"
+          required
+          value="<%= googleProfile.fullName %>"
+          placeholder="Dr. Priya Nair"
+          class="block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs transition focus:border-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-900/5"
+        />
+        <p data-error-for="contactPerson" class="hidden text-xs font-medium text-rose-600"></p>
+      </div>
+    </div>
+
+    <%- include('./partials/password-field', {
+      id: 'google-org-password',
+      name: 'password',
+      label: 'Create administrator password',
+      placeholder: 'Create a strong password',
+      autocomplete: 'new-password',
+      strength: true
+    }) %>
+
+    <%- include('./partials/password-field', {
+      id: 'google-org-confirm',
+      name: 'confirmPassword',
+      label: 'Confirm password',
+      placeholder: 'Re-enter your password',
+      autocomplete: 'new-password'
+    }) %>
+
+    <label class="flex items-start gap-2.5 pt-1 cursor-pointer select-none">
+      <input
+        id="google-org-terms"
+        name="acceptTerms"
+        type="checkbox"
+        required
+        class="mt-0.5 size-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900/20"
+      />
+      <span class="text-xs leading-relaxed text-slate-600">
+        I confirm I am authorized to register this organization and agree to the <span class="font-medium text-slate-900">Terms of Service</span>.
+      </span>
+    </label>
+    <p data-error-for="acceptTerms" class="hidden text-xs font-medium text-rose-600 -mt-2"></p>
+
+    <button
+      type="submit"
+      class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-xs transition hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-slate-900/15 disabled:opacity-60"
+    >
+      <span data-btn-label>Complete organization setup</span>
+      <i data-lucide="arrow-right" class="size-4" data-btn-icon></i>
+      <span data-btn-spinner class="hidden animate-spin size-4 border-2 border-current border-t-transparent rounded-full"></span>
+    </button>
+  </form>
+</div>
+
+<%- include('./partials/auth-end', { pageScripts: ['/js/user_org_auth/complete-google-organization.js'] }) %>

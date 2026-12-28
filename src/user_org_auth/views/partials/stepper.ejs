@@ -1,0 +1,27 @@
+<ol class="flex items-center w-full mb-7" data-stepper="<%= id %>" aria-label="Registration steps">
+  <% steps.forEach(function(stepLabel, index) {
+    const stepNum = index + 1;
+    const isLast = index === steps.length - 1;
+  %>
+    <li class="flex items-center <%= isLast ? '' : 'flex-1' %>" data-step-indicator="<%= stepNum %>">
+      <div class="flex items-center gap-2 shrink-0">
+        <span
+          data-step-badge
+          class="flex size-7 items-center justify-center rounded-full text-xs font-semibold transition-all duration-200 <%= stepNum === 1 ? 'bg-slate-900 text-white ring-4 ring-slate-900/10' : 'bg-slate-100 text-slate-500' %>"
+        >
+          <span data-step-num><%= stepNum %></span>
+          <i data-lucide="check" data-step-check class="hidden size-3.5"></i>
+        </span>
+        <span
+          data-step-text
+          class="text-xs font-medium transition-colors <%= stepNum === 1 ? 'text-slate-900' : 'text-slate-400' %>"
+        >
+          <%= stepLabel %>
+        </span>
+      </div>
+      <% if (!isLast) { %>
+        <div data-step-line class="mx-3 h-px flex-1 bg-slate-200 transition-colors duration-300"></div>
+      <% } %>
+    </li>
+  <% }); %>
+</ol>

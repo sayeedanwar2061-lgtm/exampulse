@@ -1,0 +1,868 @@
+<%- include('../../../views/partials/app-start') %>
+
+<div
+  id="qb-root"
+  data-syllabi="<%= JSON.stringify(syllabi || []) %>"
+  data-stats="<%= JSON.stringify(initialStats || {}) %>"
+  data-sets="<%= JSON.stringify(questionSets || []) %>"
+  class="space-y-6"
+>
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">Question Bank Manager</h1>
+      <p class="mt-1 text-sm text-slate-500">
+        Create, group, and control exactly where your exam questions appear — private, embargoed during exams, or public.
+      </p>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5">
+      <button
+        type="button"
+        id="qb-open-imports-history"
+        class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-2xs"
+      >
+        <i data-lucide="history" class="size-4 text-slate-500"></i>
+        Import History
+      </button>
+
+      <button
+        type="button"
+        id="qb-open-import-modal"
+        class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition shadow-2xs"
+      >
+        <i data-lucide="upload" class="size-4 text-indigo-600"></i>
+        Import CSV / JSON
+      </button>
+
+      <button
+        type="button"
+        id="qb-open-ai-modal"
+        class="inline-flex items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3.5 py-2 text-xs font-semibold text-violet-800 hover:bg-violet-100 transition shadow-2xs"
+      >
+        <i data-lucide="sparkles" class="size-4 text-violet-600"></i>
+        Generate with AI
+      </button>
+
+      <button
+        type="button"
+        id="qb-open-create-modal"
+        class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition shadow-xs"
+      >
+        <i data-lucide="plus" class="size-4"></i>
+        Add Question
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI Strip -->
+  <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+    <div class="rounded-2xl border border-slate-200/80 bg-white p-4">
+      <p class="text-[11px] font-medium text-slate-500">My Bank</p>
+      <p id="stat-totalMine" class="mt-1 text-2xl font-bold text-slate-900 tabular-nums"><%= initialStats.totalMine || 0 %></p>
+    </div>
+    <div class="rounded-2xl border border-slate-200/80 bg-white p-4">
+      <p class="text-[11px] font-medium text-slate-500">Active</p>
+      <p id="stat-activeMine" class="mt-1 text-2xl font-bold text-emerald-600 tabular-nums"><%= initialStats.activeMine || 0 %></p>
+    </div>
+    <div class="rounded-2xl border border-slate-200/80 bg-white p-4">
+      <p class="text-[11px] font-medium text-slate-500">Drafts</p>
+      <p id="stat-draftMine" class="mt-1 text-2xl font-bold text-amber-600 tabular-nums"><%= initialStats.draftMine || 0 %></p>
+    </div>
+    <div class="rounded-2xl border border-slate-200/80 bg-white p-4">
+      <p class="text-[11px] font-medium text-slate-500">Private Until Exam</p>
+      <p id="stat-embargoedMine" class="mt-1 text-2xl font-bold text-violet-600 tabular-nums"><%= initialStats.embargoedMine || 0 %></p>
+    </div>
+    <div class="rounded-2xl border border-slate-200/80 bg-white p-4">
+      <p class="text-[11px] font-medium text-slate-500">Public Pool</p>
+      <p id="stat-publicPoolCount" class="mt-1 text-2xl font-bold text-sky-600 tabular-nums"><%= initialStats.publicPoolCount || 0 %></p>
+    </div>
+  </div>
+
+  <!-- Main 2-Column Workspace: Left Syllabus Tree + Right Question List -->
+  <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+    <!-- Left-Side Syllabus Filter Tree -->
+    <aside id="qb-syllabus-tree-panel" class="lg:col-span-3 lg:sticky lg:top-20 rounded-2xl border border-slate-200/80 bg-white shadow-2xs overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
+        <div class="flex items-center gap-2 min-w-0">
+          <i data-lucide="folder-tree" class="size-4 text-indigo-600 shrink-0"></i>
+          <h2 class="text-xs font-bold text-slate-900 truncate">Syllabus Tree</h2>
+        </div>
+        <button type="button" id="qb-tree-reset" class="text-[11px] font-semibold text-indigo-600 hover:underline shrink-0">
+          All
+        </button>
+      </div>
+      <div class="p-2.5 border-b border-slate-100">
+        <input
+          type="search"
+          id="qb-tree-search"
+          placeholder="Filter topics..."
+          class="w-full rounded-xl border-slate-200 bg-slate-50/60 px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white"
+        />
+      </div>
+      <div id="qb-tree-body" class="max-h-[65vh] overflow-y-auto p-2 space-y-1 text-xs"></div>
+    </aside>
+
+    <!-- Scope Tabs + Filters Card -->
+    <div class="lg:col-span-9 rounded-2xl border border-slate-200/80 bg-white shadow-2xs overflow-hidden">
+    <!-- Scope Tabs -->
+    <div class="border-b border-slate-100 px-4 sm:px-5 flex items-center gap-1 overflow-x-auto" role="tablist">
+      <button type="button" data-scope-tab="mine" class="qb-scope-tab px-3.5 py-3 text-xs font-semibold border-b-2 border-slate-900 text-slate-900 whitespace-nowrap">
+        My Question Bank
+      </button>
+      <button type="button" data-scope-tab="private_until_exam" class="qb-scope-tab px-3.5 py-3 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap">
+        Private Until Exam
+      </button>
+      <button type="button" data-scope-tab="public_pool" class="qb-scope-tab px-3.5 py-3 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap">
+        Public Pool
+      </button>
+      <button type="button" data-scope-tab="all" class="qb-scope-tab px-3.5 py-3 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap">
+        All Accessible
+      </button>
+    </div>
+
+    <!-- Filters -->
+    <div class="p-4 sm:px-5 border-b border-slate-100 bg-slate-50/50 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
+      <div class="lg:col-span-2 relative">
+        <i data-lucide="search" class="size-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input
+          type="search"
+          id="qb-filter-search"
+          placeholder="Search prompt, exam set, tags..."
+          class="w-full rounded-xl border-slate-200 bg-white pl-9 pr-3 py-2 text-xs text-slate-800 placeholder:text-slate-400"
+        />
+      </div>
+
+      <select id="qb-filter-set" class="rounded-xl border-slate-200 bg-white px-3 py-2 text-xs text-slate-700">
+        <option value="">All Exam Sets</option>
+        <% (questionSets || []).forEach(function(setName) { %>
+          <option value="<%= setName %>"><%= setName %></option>
+        <% }); %>
+      </select>
+
+      <select id="qb-filter-syllabus" class="rounded-xl border-slate-200 bg-white px-3 py-2 text-xs text-slate-700">
+        <option value="">All Syllabi</option>
+        <% (syllabi || []).forEach(function(s) { %>
+          <option value="<%= s.id %>"><%= s.title %></option>
+        <% }); %>
+      </select>
+
+      <select id="qb-filter-node" class="rounded-xl border-slate-200 bg-white px-3 py-2 text-xs text-slate-700" disabled>
+        <option value="">All Topics</option>
+      </select>
+
+      <select id="qb-filter-type" class="rounded-xl border-slate-200 bg-white px-3 py-2 text-xs text-slate-700">
+        <option value="all">All Types</option>
+        <option value="mcq_single">Single Choice MCQ</option>
+        <option value="mcq_multi">Multi Select MCQ</option>
+        <option value="true_false">True / False</option>
+        <option value="numerical">Numerical</option>
+        <option value="short_answer">Short Answer</option>
+      </select>
+
+      <div class="flex gap-2">
+        <select id="qb-filter-difficulty" class="flex-1 rounded-xl border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700">
+          <option value="all">Difficulty</option>
+          <option value="easy">Easy</option>
+          <option value="medium">Medium</option>
+          <option value="hard">Hard</option>
+        </select>
+
+        <select id="qb-filter-status" class="flex-1 rounded-xl border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700">
+          <option value="">Status</option>
+          <option value="active">Active</option>
+          <option value="draft">Draft</option>
+          <option value="archived">Archived</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Active Exam Set Quick Visibility Banner -->
+    <div id="qb-set-banner" class="hidden px-4 sm:px-5 py-2.5 bg-amber-50/80 border-b border-amber-100 flex flex-wrap items-center justify-between gap-3">
+      <div class="text-xs text-amber-900">
+        Viewing Exam Set: <strong id="qb-set-banner-name"></strong>
+      </div>
+      <button type="button" id="qb-set-visibility-btn" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800 transition">
+        <i data-lucide="sliders-horizontal" class="size-3.5"></i>
+        Change Visibility for Entire Set
+      </button>
+    </div>
+
+    <!-- Bulk Action Bar -->
+    <div id="qb-bulk-bar" class="hidden px-4 sm:px-5 py-2.5 bg-indigo-50/90 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2 text-xs font-semibold text-indigo-900">
+        <input type="checkbox" id="qb-select-all-visible" class="rounded border-indigo-300 text-indigo-600" title="Select all on this page" />
+        <span><span id="qb-bulk-count">0</span> selected</span>
+        <button type="button" id="qb-bulk-clear" class="ml-2 text-indigo-600 hover:underline font-medium">Clear</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" id="qb-bulk-visibility-btn" class="inline-flex items-center gap-1 rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-700 transition">
+          <i data-lucide="eye" class="size-3.5"></i> Set Visibility / Embargo
+        </button>
+        <button type="button" data-bulk-action="activate" class="rounded-lg bg-emerald-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-emerald-700 transition">Set Active</button>
+        <button type="button" data-bulk-action="draft" class="rounded-lg bg-amber-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-amber-700 transition">Set Draft</button>
+        <button type="button" data-bulk-action="archive" class="rounded-lg bg-rose-600 px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-rose-700 transition">Archive</button>
+      </div>
+    </div>
+
+    <!-- Question List -->
+    <div id="qb-list-container" class="divide-y divide-slate-100">
+      <div class="p-10 text-center text-sm text-slate-500">Loading questions...</div>
+    </div>
+
+    <!-- Pagination -->
+    <div id="qb-pagination" class="px-4 sm:px-5 py-3 border-t border-slate-100 bg-slate-50/50 flex items-center justify-between text-xs text-slate-600">
+      <span id="qb-page-info">Page 1 of 1</span>
+      <div class="flex items-center gap-2">
+        <button type="button" id="qb-prev-page" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40" disabled>Previous</button>
+        <button type="button" id="qb-next-page" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium hover:bg-slate-50 disabled:opacity-40" disabled>Next</button>
+      </div>
+    </div>
+  </div>
+  </div>
+</div>
+
+<!-- ======================================================================= -->
+<!-- CREATE / EDIT QUESTION MODAL                                            -->
+<!-- ======================================================================= -->
+<div id="qb-editor-modal" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="qb-editor-title">
+  <div class="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px]" data-close-editor></div>
+  <div class="relative min-h-screen flex items-start justify-center p-4 sm:p-6">
+    <div class="relative w-full max-w-6xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden my-4">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <div>
+          <h2 id="qb-editor-title" class="text-base font-bold text-slate-900">Add Question</h2>
+          <p class="text-xs text-slate-500">
+            Write your question, pick the answer, and choose where it can appear.
+            <button type="button" id="qe-reset-defaults-btn" class="hidden ml-2 font-semibold text-indigo-600 hover:underline">Reset defaults</button>
+          </p>
+        </div>
+        <button type="button" data-close-editor class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700">
+          <i data-lucide="x" class="size-5"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12">
+        <form id="qb-editor-form" class="lg:col-span-7 p-6 space-y-5 max-h-[78vh] overflow-y-auto">
+        <input type="hidden" id="qe-id" value="" />
+        <input type="hidden" id="qe-visibility" value="private" />
+
+        <!-- 1-Click Smart Paste (Auto-Fill) -->
+        <details class="rounded-xl border border-indigo-200/80 bg-indigo-50/40 p-3">
+          <summary class="cursor-pointer text-xs font-semibold text-indigo-900 select-none flex items-center justify-between">
+            <span>Quick Paste: Paste a full MCQ + options + Answer to auto-fill</span>
+            <span class="text-[10px] font-medium text-indigo-600">Optional</span>
+          </summary>
+          <div class="mt-2.5 space-y-2">
+            <textarea
+              id="qe-smart-paste"
+              rows="4"
+              class="w-full rounded-xl border-indigo-200 bg-white text-xs font-mono"
+              placeholder="What is the SI unit of force?&#10;A) Newton&#10;B) Joule&#10;C) Watt&#10;D) Pascal&#10;Answer: A"
+            ></textarea>
+            <div class="flex justify-end">
+              <button type="button" id="qe-smart-paste-btn" class="rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-700">
+                Auto-Fill Fields
+              </button>
+            </div>
+          </div>
+        </details>
+
+        <!-- Quick Core Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Question Type</label>
+            <select id="qe-type" class="w-full rounded-xl border-slate-200 text-xs">
+              <option value="mcq_single">Single Choice MCQ</option>
+              <option value="mcq_multi">Multi Select MCQ</option>
+              <option value="true_false">True / False</option>
+              <option value="numerical">Numerical</option>
+              <option value="short_answer">Short Answer</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Difficulty</label>
+            <select id="qe-difficulty" class="w-full rounded-xl border-slate-200 text-xs">
+              <option value="easy">Easy</option>
+              <option value="medium" selected>Medium</option>
+              <option value="hard">Hard</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Status</label>
+            <select id="qe-status" class="w-full rounded-xl border-slate-200 text-xs">
+              <option value="active">Active (Ready)</option>
+              <option value="draft">Draft</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Exam / Question Set</label>
+            <input type="text" id="qe-question-set" list="qb-sets-datalist" maxlength="100" placeholder="e.g. Midterm 2026" class="w-full rounded-xl border-slate-200 text-xs" />
+            <datalist id="qb-sets-datalist">
+              <% (questionSets || []).forEach(function(setName) { %>
+                <option value="<%= setName %>"></option>
+              <% }); %>
+            </datalist>
+          </div>
+        </div>
+
+        <!-- Previous Year Question (PYQ) -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-2.5">
+          <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-800 cursor-pointer">
+            <input type="checkbox" id="qe-is-pyq" class="rounded border-slate-300 text-indigo-600" />
+            <span>Previous Year Question (PYQ)</span>
+          </label>
+          <div id="qe-pyq-fields" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">PYQ Exam</label>
+              <select id="qe-pyq-exam" class="w-full rounded-xl border-slate-200 bg-white text-xs">
+                <option value="">Select Exam...</option>
+                <% (globalExams || []).forEach(function(ge) { %>
+                  <option value="<%= ge.name %>"><%= ge.name %></option>
+                <% }); %>
+                <option value="Other">Other (Custom)</option>
+              </select>
+            </div>
+            <div id="qe-pyq-custom-wrap" class="hidden">
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Custom Exam Name</label>
+              <input type="text" id="qe-pyq-exam-custom" maxlength="100" placeholder="e.g. AIIMS" class="w-full rounded-xl border-slate-200 bg-white text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">PYQ Year</label>
+              <select id="qe-pyq-year" class="w-full rounded-xl border-slate-200 bg-white text-xs">
+                <option value="">Select Year...</option>
+                <% for (let y = new Date().getFullYear(); y >= 1995; y--) { %>
+                  <option value="<%= y %>"><%= y %></option>
+                <% } %>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-semibold text-slate-600 mb-1">Session / Shift (Optional)</label>
+              <input type="text" id="qe-pyq-session" maxlength="80" placeholder="e.g. Session 1, Phase 2" class="w-full rounded-xl border-slate-200 bg-white text-xs" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Question Stem -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Question Prompt</label>
+          <textarea id="qe-stem-editor" rows="4" class="w-full rounded-xl border-slate-200 text-sm"></textarea>
+        </div>
+
+        <!-- Dynamic Answer Builder -->
+        <div id="qe-options-section" class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-slate-700">Answer Options (click radio/checkbox for right answer)</label>
+            <button type="button" id="qe-add-option-btn" class="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">
+              <i data-lucide="plus" class="size-3.5"></i> Add Option
+            </button>
+          </div>
+          <div id="qe-options-list" class="space-y-2"></div>
+        </div>
+
+        <div id="qe-numerical-section" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Correct Numeric Value</label>
+            <input type="number" step="any" id="qe-numeric-value" class="w-full rounded-xl border-slate-200 text-xs" placeholder="e.g. 25 or 9.81" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Tolerance (±)</label>
+            <input type="number" step="any" min="0" id="qe-numeric-tolerance" value="0" class="w-full rounded-xl border-slate-200 text-xs" />
+          </div>
+        </div>
+
+        <div id="qe-short-answer-section" class="hidden space-y-2">
+          <label class="block text-xs font-semibold text-slate-700">Accepted Answers (one per line)</label>
+          <textarea id="qe-short-answers" rows="3" class="w-full rounded-xl border-slate-200 text-xs" placeholder="Au&#10;Gold"></textarea>
+          <label class="inline-flex items-center gap-2 text-xs text-slate-600">
+            <input type="checkbox" id="qe-short-case-sensitive" class="rounded border-slate-300 text-slate-900" />
+            Case-sensitive match
+          </label>
+        </div>
+
+        <!-- 1. Syllabus -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Syllabus (Optional)</label>
+              <select id="qe-syllabus" class="w-full rounded-xl border-slate-200 text-xs">
+                <option value="">Unassigned</option>
+                <% (syllabi || []).forEach(function(s) { %>
+                  <option value="<%= s.id %>"><%= s.title %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div id="qe-nodes-search-wrap" class="hidden">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Filter Topics / Chapters</label>
+              <input type="search" id="qe-nodes-search" placeholder="Type to filter syllabus topics..." class="w-full rounded-xl border-slate-200 text-xs" />
+            </div>
+          </div>
+
+          <div id="qe-nodes-picker-wrap" class="hidden space-y-2.5">
+            <div class="rounded-xl border border-indigo-100 bg-indigo-50/40 p-2.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-[11px] font-semibold text-indigo-950">
+                  Added Tags <span id="qe-nodes-count" class="ml-1 rounded-full bg-indigo-100 px-1.5 py-0.5 text-[10px] font-bold text-indigo-700">0</span>
+                </span>
+                <button type="button" id="qe-nodes-clear" class="text-[11px] font-semibold text-rose-600 hover:underline hidden">Clear all</button>
+              </div>
+              <div id="qe-nodes-chips" class="flex flex-wrap gap-1.5">
+                <span class="text-[11px] text-slate-400">Click "+ Add" on any topic below — parent topics are added automatically.</span>
+              </div>
+            </div>
+            <div id="qe-nodes-checklist" class="max-h-52 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/40 divide-y divide-slate-100"></div>
+          </div>
+        </div>
+
+        <!-- 2. Marks & Scoring -->
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+          <p class="text-xs font-bold text-slate-900">Marks &amp; Details</p>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Marks</label>
+              <input type="number" step="0.25" min="0" id="qe-marks" value="1" class="w-full rounded-xl border-slate-200 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Negative</label>
+              <input type="number" step="0.25" min="0" id="qe-negative-marks" value="0" class="w-full rounded-xl border-slate-200 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Time (sec)</label>
+              <input type="number" min="5" id="qe-time-seconds" value="60" class="w-full rounded-xl border-slate-200 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Language</label>
+              <input type="text" id="qe-language" value="en" maxlength="16" class="w-full rounded-xl border-slate-200 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Tags</label>
+              <input type="text" id="qe-tags" placeholder="physics, unit1" class="w-full rounded-xl border-slate-200 text-xs" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Explanation -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Explanation / Solution (Optional)</label>
+          <textarea id="qe-explanation-editor" rows="3" class="w-full rounded-xl border-slate-200 text-sm"></textarea>
+        </div>
+
+        <!-- 4. Visibility (3 Types) -->
+        <div class="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3">
+          <div>
+            <p class="text-xs font-bold text-slate-900">Visibility</p>
+            <p class="text-[11px] text-slate-500">Choose whether this question stays Private, auto-becomes Public after an exam, or is Public now.</p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="qe-preset-cards">
+            <button type="button" data-preset="private" class="qe-preset-card text-left rounded-xl border-2 border-slate-900 bg-white p-3 transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-900">Private</span>
+                <i data-lucide="lock" class="size-3.5 text-slate-600"></i>
+              </div>
+              <p class="mt-1 text-[11px] text-slate-500">Only your org. Never appears in public or mock tests.</p>
+            </button>
+
+            <button type="button" data-preset="private_until_exam" class="qe-preset-card text-left rounded-xl border border-slate-200 bg-white p-3 hover:border-slate-300 transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-900">Private Until Exam Ends</span>
+                <i data-lucide="clock" class="size-3.5 text-violet-600"></i>
+              </div>
+              <p class="mt-1 text-[11px] text-slate-500">Stays private during exam, then auto-becomes Public.</p>
+            </button>
+
+            <button type="button" data-preset="public" class="qe-preset-card text-left rounded-xl border border-slate-200 bg-white p-3 hover:border-slate-300 transition">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-900">Public</span>
+                <i data-lucide="globe" class="size-3.5 text-sky-600"></i>
+              </div>
+              <p class="mt-1 text-[11px] text-slate-500">Available in Public Pool &amp; mock tests immediately.</p>
+            </button>
+          </div>
+
+          <!-- Optional Auto-Public Date Chips -->
+          <div id="qe-public-after-wrap" class="hidden rounded-xl bg-white border border-violet-200 p-3 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold text-violet-900">Auto-public timing (optional — or leave blank to auto-release when linked exam ends):</span>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-embargo-days="1" class="qe-embargo-chip rounded-lg bg-violet-50 px-2.5 py-1 text-[11px] font-semibold text-violet-700 hover:bg-violet-100">+1 Day</button>
+                <button type="button" data-embargo-days="3" class="qe-embargo-chip rounded-lg bg-violet-50 px-2.5 py-1 text-[11px] font-semibold text-violet-700 hover:bg-violet-100">+3 Days</button>
+                <button type="button" data-embargo-days="5" class="qe-embargo-chip rounded-lg bg-violet-50 px-2.5 py-1 text-[11px] font-semibold text-violet-700 hover:bg-violet-100">+5 Days</button>
+                <button type="button" data-embargo-days="7" class="qe-embargo-chip rounded-lg bg-violet-50 px-2.5 py-1 text-[11px] font-semibold text-violet-700 hover:bg-violet-100">+7 Days</button>
+                <button type="button" data-embargo-days="14" class="qe-embargo-chip rounded-lg bg-violet-50 px-2.5 py-1 text-[11px] font-semibold text-violet-700 hover:bg-violet-100">+14 Days</button>
+                <button type="button" id="qe-clear-embargo-date" class="rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-200">Wait for Exam</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-3">
+              <label class="text-[11px] font-medium text-slate-600">Auto-public date/time:</label>
+              <input type="datetime-local" id="qe-public-after" class="rounded-xl border-slate-200 text-xs" />
+            </div>
+          </div>
+
+          <!-- Live "Where This Question Appears" Summary -->
+          <div id="qe-appears-preview" class="rounded-xl bg-white border border-slate-200/80 px-3.5 py-2.5 grid grid-cols-3 gap-2 text-[11px]"></div>
+
+          <label id="qe-allow-clone-wrap" class="hidden inline-flex items-center gap-2 text-xs text-slate-700">
+            <input type="checkbox" id="qe-allow-clone" checked class="rounded border-slate-300 text-slate-900" />
+            Allow other organizations to clone a copy into their own bank
+          </label>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-end gap-2.5">
+          <button type="button" data-close-editor class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+          <button type="button" id="qe-save-next-btn" class="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">Save &amp; Add Next</button>
+          <button type="submit" id="qe-save-btn" class="rounded-xl bg-slate-900 px-5 py-2 text-xs font-semibold text-white hover:bg-slate-800">Save Question</button>
+        </div>
+      </form>
+
+      <!-- Live Candidate Preview -->
+      <aside id="qe-live-preview" class="lg:col-span-5 bg-slate-50/80 border-t lg:border-t-0 lg:border-l border-slate-200 p-5 max-h-[78vh] overflow-y-auto space-y-4">
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-200/80">
+          <div class="flex items-center gap-2">
+            <span class="flex size-6 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700">
+              <i data-lucide="eye" class="size-3.5"></i>
+            </span>
+            <h3 class="text-xs font-bold text-slate-900">Live Candidate Preview</h3>
+          </div>
+          <span id="qp-marks-badge" class="rounded-full bg-white border border-slate-200 px-2.5 py-0.5 text-[10px] font-semibold text-slate-700 tabular-nums">+1 / -0</span>
+        </div>
+
+        <div id="qp-meta-badges" class="flex flex-wrap items-center gap-1.5"></div>
+        <div id="qp-tags" class="flex flex-wrap items-center gap-1.5"></div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3">
+          <div id="qp-stem" class="text-sm text-slate-900 leading-relaxed min-h-[40px]">
+            <span class="text-slate-400 italic">Start typing your question stem to preview...</span>
+          </div>
+          <div id="qp-answer-area" class="space-y-2 pt-2 border-t border-slate-100"></div>
+        </div>
+
+        <div id="qp-expl-wrap" class="hidden rounded-2xl border border-sky-200/80 bg-sky-50/50 p-3.5 space-y-1">
+          <p class="text-[11px] font-bold text-sky-900">Explanation</p>
+          <div id="qp-expl" class="text-xs text-sky-900/90 leading-relaxed"></div>
+        </div>
+      </aside>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================================= -->
+<!-- BULK IMPORT MODAL (CSV / JSON)                                          -->
+<!-- ======================================================================= -->
+<div id="qb-import-modal" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="qb-import-title">
+  <div class="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px]" data-close-import></div>
+  <div class="relative min-h-screen flex items-start justify-center p-4 sm:p-6">
+    <div class="relative w-full max-w-3xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden my-6">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <div>
+          <h2 id="qb-import-title" class="text-base font-bold text-slate-900">Bulk Import Questions (CSV / JSON)</h2>
+          <p class="text-xs text-slate-500">Dry-run validation and duplicate detection run before anything is saved.</p>
+        </div>
+        <button type="button" data-close-import class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700">
+          <i data-lucide="x" class="size-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-5 max-h-[78vh] overflow-y-auto">
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 border border-slate-200 px-4 py-3 text-xs">
+          <span class="font-medium text-slate-700">Need a starter file?</span>
+          <div class="flex items-center gap-3">
+            <a href="/api/org/questions/templates/csv" class="font-semibold text-indigo-600 hover:underline">Download CSV Template</a>
+            <a href="/api/org/questions/templates/json" class="font-semibold text-indigo-600 hover:underline">Download JSON Template</a>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Default Status</label>
+            <select id="qi-default-status" class="w-full rounded-xl border-slate-200 text-xs">
+              <option value="active">Active</option>
+              <option value="draft">Draft</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Default Visibility</label>
+            <select id="qi-default-visibility" class="w-full rounded-xl border-slate-200 text-xs">
+              <option value="private">Private</option>
+              <option value="private_until_exam">Private Until Exam Ends</option>
+              <option value="public">Public</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Exam Set (Optional)</label>
+            <input type="text" id="qi-question-set" list="qb-sets-datalist" placeholder="e.g. Mock Set 1" class="w-full rounded-xl border-slate-200 text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Syllabus (Optional)</label>
+            <select id="qi-syllabus" class="w-full rounded-xl border-slate-200 text-xs">
+              <option value="">Unassigned</option>
+              <% (syllabi || []).forEach(function(s) { %>
+                <option value="<%= s.id %>"><%= s.title %></option>
+              <% }); %>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Select CSV or JSON File (max 10 MB)</label>
+          <input type="file" id="qi-file" accept=".csv,.json,text/csv,application/json" class="block w-full text-xs text-slate-600 file:mr-3 file:rounded-xl file:border-0 file:bg-slate-900 file:px-4 file:py-2 file:text-xs file:font-semibold file:text-white hover:file:bg-slate-800" />
+        </div>
+
+        <div id="qi-preview-box" class="hidden space-y-3">
+          <div id="qi-preview-summary" class="grid grid-cols-3 gap-2 text-center"></div>
+          <div class="max-h-60 overflow-y-auto rounded-xl border border-slate-200">
+            <table class="w-full text-left text-xs">
+              <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                <tr>
+                  <th class="px-3 py-2">#</th>
+                  <th class="px-3 py-2">Type</th>
+                  <th class="px-3 py-2">Status</th>
+                  <th class="px-3 py-2">Preview / Reason</th>
+                </tr>
+              </thead>
+              <tbody id="qi-preview-rows" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <button type="button" data-close-import class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Close</button>
+          <button type="button" id="qi-preview-btn" class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50">Preview File</button>
+          <button type="button" id="qi-commit-btn" class="hidden rounded-xl bg-indigo-600 px-5 py-2 text-xs font-semibold text-white hover:bg-indigo-700">Commit Import</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================================= -->
+<!-- QUICK / BULK SHARING & EMBARGO MODAL                                    -->
+<!-- ======================================================================= -->
+<div id="qb-share-modal" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
+  <div class="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px]" data-close-share></div>
+  <div class="relative min-h-screen flex items-center justify-center p-4">
+    <div class="relative w-full max-w-xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 id="qs-title" class="text-sm font-bold text-slate-900">Where Should This Question Appear?</h3>
+          <p id="qs-subtitle" class="text-[11px] text-slate-500">Control private, embargoed, or public visibility.</p>
+        </div>
+        <button type="button" data-close-share class="rounded-lg p-1 text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="size-4"></i>
+        </button>
+      </div>
+      <form id="qb-share-form" class="p-5 space-y-4">
+        <input type="hidden" id="qs-id" />
+        <input type="hidden" id="qs-mode" value="single" />
+        <input type="hidden" id="qs-visibility" value="private" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5" id="qs-preset-cards">
+          <button type="button" data-qs-preset="private" class="qs-preset-card text-left rounded-xl border-2 border-slate-900 bg-white p-3 transition">
+            <p class="text-xs font-bold text-slate-900">Private</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Only my org.</p>
+          </button>
+          <button type="button" data-qs-preset="private_until_exam" class="qs-preset-card text-left rounded-xl border border-slate-200 bg-white p-3 transition">
+            <p class="text-xs font-bold text-slate-900">Private Until Exam</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Auto-public after exam.</p>
+          </button>
+          <button type="button" data-qs-preset="public" class="qs-preset-card text-left rounded-xl border border-slate-200 bg-white p-3 transition">
+            <p class="text-xs font-bold text-slate-900">Public</p>
+            <p class="text-[11px] text-slate-500 mt-0.5">Public Pool now.</p>
+          </button>
+        </div>
+
+        <div id="qs-date-wrap" class="hidden rounded-xl bg-violet-50/70 border border-violet-200 p-3 space-y-2">
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-qs-days="1" class="qs-embargo-chip rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-violet-700 border border-violet-200">+1 Day</button>
+            <button type="button" data-qs-days="3" class="qs-embargo-chip rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-violet-700 border border-violet-200">+3 Days</button>
+            <button type="button" data-qs-days="5" class="qs-embargo-chip rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-violet-700 border border-violet-200">+5 Days</button>
+            <button type="button" data-qs-days="7" class="qs-embargo-chip rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-violet-700 border border-violet-200">+7 Days</button>
+            <button type="button" id="qs-clear-date" class="rounded-lg bg-white px-2.5 py-1 text-[11px] font-medium text-slate-600 border border-slate-200">Wait for Exam</button>
+          </div>
+          <input type="datetime-local" id="qs-public-after" class="w-full rounded-xl border-slate-200 bg-white text-xs" />
+        </div>
+
+        <div id="qs-appears-preview" class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 grid grid-cols-2 gap-2 text-[11px]"></div>
+
+        <div class="pt-2 flex justify-end gap-2">
+          <button type="button" data-close-share class="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700">Cancel</button>
+          <button type="submit" class="rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800">Apply Visibility</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ======================================================================= -->
+<!-- GENERATE WITH AI MODAL (Prompt Builder + Safe AI Response Importer)     -->
+<!-- ======================================================================= -->
+<div id="qb-ai-modal" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="qb-ai-title">
+  <div class="fixed inset-0 bg-slate-950/50 backdrop-blur-[2px]" data-close-ai></div>
+  <div class="relative min-h-screen flex items-start justify-center p-4 sm:p-6">
+    <div class="relative w-full max-w-6xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden my-4">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <div>
+          <h2 id="qb-ai-title" class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="sparkles" class="size-4 text-violet-600"></i>
+            Generate Questions with AI
+          </h2>
+          <p class="text-xs text-slate-500">1. Choose syllabus &amp; chapter counts &rarr; 2. Copy prompt to any AI &rarr; 3. Paste response back to import safely.</p>
+        </div>
+        <button type="button" data-close-ai class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700">
+          <i data-lucide="x" class="size-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-6 max-h-[80vh] overflow-y-auto">
+        <!-- STEP 1: Syllabus, Chapters & Counts, Format & Rules -->
+        <div class="space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Step 1 · Syllabus, Chapter Counts &amp; Rules</h3>
+            <span class="rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-semibold text-violet-700 ring-1 ring-violet-200">
+              Total: <span id="qa-total-count">0</span> questions
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Syllabus</label>
+              <select id="qa-syllabus" class="w-full rounded-xl border-slate-200 text-xs">
+                <option value="">General (No specific syllabus)</option>
+                <% (syllabi || []).forEach(function(s) { %>
+                  <option value="<%= s.id %>"><%= s.title %></option>
+                <% }); %>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Difficulty</label>
+              <select id="qa-difficulty" class="w-full rounded-xl border-slate-200 text-xs">
+                <option value="mixed">Mixed (Easy / Med / Hard)</option>
+                <option value="easy">Easy</option>
+                <option value="medium">Medium</option>
+                <option value="hard">Hard</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Exam Set (Optional)</label>
+              <input type="text" id="qa-question-set" list="qb-sets-datalist" placeholder="e.g. AI Mock 1" class="w-full rounded-xl border-slate-200 text-xs" />
+            </div>
+          </div>
+
+          <!-- Chapter / Node Count Tree -->
+          <div id="qa-chapters-wrap" class="hidden space-y-2">
+            <label class="block text-xs font-semibold text-slate-700">How many questions per chapter / topic?</label>
+            <div id="qa-chapters-tree" class="max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/40 divide-y divide-slate-100"></div>
+          </div>
+
+          <div id="qa-general-count-wrap" class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Number of Questions</label>
+              <input type="number" id="qa-general-count" min="1" max="50" value="5" class="w-full rounded-xl border-slate-200 text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-700 mb-1">Topic / Subject</label>
+              <input type="text" id="qa-general-topic" placeholder="e.g. Physics Kinematics" class="w-full rounded-xl border-slate-200 text-xs" />
+            </div>
+          </div>
+
+          <!-- Question Types & Import Defaults -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="rounded-xl border border-slate-200 p-3 space-y-2">
+              <p class="text-xs font-semibold text-slate-700">Allowed Question Types</p>
+              <div class="flex flex-wrap gap-3 text-xs text-slate-700">
+                <label class="inline-flex items-center gap-1.5"><input type="checkbox" class="qa-type-chk rounded border-slate-300 text-slate-900" value="mcq_single" checked /> MCQ Single</label>
+                <label class="inline-flex items-center gap-1.5"><input type="checkbox" class="qa-type-chk rounded border-slate-300 text-slate-900" value="mcq_multi" /> MCQ Multi</label>
+                <label class="inline-flex items-center gap-1.5"><input type="checkbox" class="qa-type-chk rounded border-slate-300 text-slate-900" value="true_false" /> True/False</label>
+                <label class="inline-flex items-center gap-1.5"><input type="checkbox" class="qa-type-chk rounded border-slate-300 text-slate-900" value="numerical" /> Numerical</label>
+                <label class="inline-flex items-center gap-1.5"><input type="checkbox" class="qa-type-chk rounded border-slate-300 text-slate-900" value="short_answer" /> Short Answer</label>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Marks</label>
+                <input type="number" step="0.25" min="0" id="qa-marks" value="1" class="w-full rounded-xl border-slate-200 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Negative</label>
+                <input type="number" step="0.25" min="0" id="qa-negative-marks" value="0" class="w-full rounded-xl border-slate-200 text-xs" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Status</label>
+                <select id="qa-status" class="w-full rounded-xl border-slate-200 text-xs">
+                  <option value="active">Active</option>
+                  <option value="draft">Draft</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-700 mb-1">Visibility</label>
+                <select id="qa-visibility" class="w-full rounded-xl border-slate-200 text-xs">
+                  <option value="private">Private</option>
+                  <option value="private_until_exam">Private Until Exam</option>
+                  <option value="public">Public</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Additional Rules for AI (Optional)</label>
+            <textarea id="qa-rules" rows="2" class="w-full rounded-xl border-slate-200 text-xs">Include clear step-by-step explanations. Avoid "All of the above" or ambiguous options. Ensure all factual answers are 100% verified.</textarea>
+          </div>
+        </div>
+
+        <!-- STEP 2: Generated Prompt -->
+        <div class="rounded-2xl border border-violet-200 bg-violet-50/40 p-4 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-violet-900">Step 2 · Prompt to Give AI</h3>
+            <button type="button" id="qa-copy-prompt-btn" class="inline-flex items-center gap-1.5 rounded-lg bg-violet-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-violet-700">
+              <i data-lucide="copy" class="size-3.5"></i> Copy Prompt
+            </button>
+          </div>
+          <textarea id="qa-prompt-output" rows="7" readonly class="w-full rounded-xl border-violet-200 bg-white font-mono text-[11px] text-slate-700"></textarea>
+        </div>
+
+        <!-- STEP 3: Paste AI Response & Safe Import -->
+        <div class="space-y-3">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Step 3 · Paste AI Response &amp; Import Safely</h3>
+          <textarea id="qa-response-input" rows="6" placeholder="Paste the JSON response from ChatGPT, Gemini, or Claude here..." class="w-full rounded-xl border-slate-200 font-mono text-xs"></textarea>
+
+          <div id="qa-preview-box" class="hidden space-y-3">
+            <div id="qa-preview-summary" class="grid grid-cols-3 gap-2 text-center"></div>
+            <div class="max-h-60 overflow-y-auto rounded-xl border border-slate-200">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
+                  <tr>
+                    <th class="px-3 py-2 w-8"><input type="checkbox" id="qa-select-all" checked class="rounded border-slate-300 text-slate-900" /></th>
+                    <th class="px-3 py-2">#</th>
+                    <th class="px-3 py-2">Type</th>
+                    <th class="px-3 py-2">Status</th>
+                    <th class="px-3 py-2">Question &amp; Chapter Tags</th>
+                  </tr>
+                </thead>
+                <tbody id="qa-preview-rows" class="divide-y divide-slate-100"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/70 flex items-center justify-end gap-2.5">
+        <button type="button" data-close-ai class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">Close</button>
+        <button type="button" id="qa-preview-btn" class="rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-50">Validate &amp; Preview</button>
+        <button type="button" id="qa-commit-btn" class="hidden rounded-xl bg-slate-900 px-5 py-2 text-xs font-semibold text-white hover:bg-slate-800">Import Selected Questions</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../../../views/partials/app-end', {
+  pageScripts: [
+    '/vendor/tinymce/tinymce.min.js',
+    '/js/questions/question-editor.js',
+    '/js/questions/question-import.js',
+    '/js/questions/question-ai.js',
+    '/js/questions/question-bank.js'
+  ]
+}) %>

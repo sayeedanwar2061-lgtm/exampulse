@@ -1,0 +1,57 @@
+<%- include('./partials/layout-start', { title: 'Audit Logs', activeAdminNav: 'audit' }) %>
+
+<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
+  <div>
+    <h2 class="text-2xl font-semibold tracking-tight text-slate-900">Audit Logs</h2>
+    <p class="mt-1 text-sm text-slate-500">Immutable history of approvals, rejections, suspensions, and Blue Tick changes.</p>
+  </div>
+  <form method="GET" action="/superadmin/audit-logs" class="flex items-center gap-2">
+    <select name="action" class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700">
+      <option value="">All actions</option>
+      <% actions.forEach(function(act) { %>
+        <option value="<%= act %>" <%= actionFilter === act ? 'selected' : '' %>><%= act.replace('ORG_', '').replace(/_/g, ' ') %></option>
+      <% }); %>
+    </select>
+    <button type="submit" class="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800">Filter</button>
+  </form>
+</div>
+
+<div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
+  <% if (logs.length === 0) { %>
+    <div class="px-6 py-16 text-center text-sm text-slate-500">No audit records match this filter.</div>
+  <% } else { %>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <thead class="bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          <tr>
+            <th class="px-5 py-3">Timestamp</th>
+            <th class="px-4 py-3">Action</th>
+            <th class="px-4 py-3">Organization</th>
+            <th class="px-4 py-3">Admin</th>
+            <th class="px-5 py-3">Note / Reason</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100 text-xs">
+          <% logs.forEach(function(log) { %>
+            <tr>
+              <td class="px-5 py-3.5 whitespace-nowrap text-slate-500"><%= new Date(log.createdAt).toLocaleString() %></td>
+              <td class="px-4 py-3.5 whitespace-nowrap font-semibold text-slate-900"><%= log.action.replace('ORG_', '').replace(/_/g, ' ') %></td>
+              <td class="px-4 py-3.5">
+                <% if (log.targetOrg) { %>
+                  <a href="/superadmin/organizations/<%= log.targetOrg %>" class="font-medium text-indigo-600 hover:text-indigo-700"><%= log.targetOrgName %></a>
+                <% } else { %>
+                  <span class="font-medium text-slate-900"><%= log.targetOrgName %></span>
+                <% } %>
+                <p class="text-slate-400"><%= log.targetOrgEmail %></p>
+              </td>
+              <td class="px-4 py-3.5 text-slate-600"><%= log.adminName %></td>
+              <td class="px-5 py-3.5 text-slate-600 max-w-xs"><%= log.note || '—' %></td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('./partials/layout-end') %>

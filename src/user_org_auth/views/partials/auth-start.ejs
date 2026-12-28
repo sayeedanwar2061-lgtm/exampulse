@@ -1,0 +1,29 @@
+<%- include('../../../../views/partials/head') %>
+<div class="min-h-screen grid lg:grid-cols-[minmax(420px,42%)_1fr] bg-white">
+  <%- include('./auth-aside') %>
+
+  <main class="flex flex-col min-h-screen bg-slate-50/40 lg:bg-white">
+    <!-- Top bar -->
+    <header class="flex items-center justify-between px-6 sm:px-10 py-5">
+      <div class="lg:hidden">
+        <%- include('../../../../views/partials/brand', { dark: false }) %>
+      </div>
+      <div class="hidden lg:block">
+        <%- include('../../../../views/partials/env-banner') %>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="lg:hidden">
+          <%- include('../../../../views/partials/env-banner') %>
+        </div>
+        <% if (typeof topRightLink !== 'undefined' && topRightLink) { %>
+          <a href="<%= topRightLink.href %>" class="text-xs sm:text-[13px] font-medium text-slate-600 hover:text-slate-900 transition-colors">
+            <span class="hidden sm:inline text-slate-400 mr-1"><%= topRightLink.prefix || '' %></span>
+            <span class="underline decoration-slate-300 underline-offset-4 hover:decoration-slate-900"><%= topRightLink.label %></span>
+          </a>
+        <% } %>
+      </div>
+    </header>
+
+    <!-- Centered Auth Container -->
+    <div class="flex-1 flex items-center justify-center px-5 sm:px-8 pb-12 pt-4">
+      <div class="w-full <%= typeof maxWidthClass !== 'undefined' ? maxWidthClass : 'max-w-[430px]' %> animate-fade-up">

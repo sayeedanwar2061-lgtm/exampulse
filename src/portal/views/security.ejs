@@ -1,0 +1,116 @@
+<%- include('../../../views/partials/app-start', { title: 'Security & Sessions', activeNav: 'security' }) %>
+
+<div class="mb-8">
+  <h1 class="text-2xl font-semibold tracking-tight text-slate-900">Security &amp; Sessions</h1>
+  <p class="mt-1 text-sm text-slate-500">
+    Manage your password and monitor every browser currently signed into your account.
+  </p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+  <!-- Active Sessions -->
+  <section class="lg:col-span-3 rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs self-start">
+    <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h2 class="text-sm font-semibold text-slate-900">Active sessions</h2>
+        <p class="text-xs text-slate-500 mt-0.5">Rotating JWT refresh tokens tracked server-side.</p>
+      </div>
+      <% if (sessions.length > 1) { %>
+        <button
+          type="button"
+          id="revoke-others-btn"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100 transition disabled:opacity-60"
+        >
+          <i data-lucide="log-out" class="size-3.5"></i>
+          Sign out others
+        </button>
+      <% } %>
+    </div>
+
+    <ul class="divide-y divide-slate-100" id="sessions-list">
+      <% sessions.forEach(function(sess) { %>
+        <li class="px-6 py-4 flex items-center justify-between gap-4" data-session-row="<%= sess.id %>">
+          <div class="flex items-start gap-3.5 min-w-0">
+            <span class="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-xl <%= sess.isCurrent ? 'bg-emerald-50 text-emerald-600' : 'bg-slate-100 text-slate-600' %>">
+              <i data-lucide="<%= sess.device.deviceType === 'mobile' ? 'smartphone' : sess.device.deviceType === 'tablet' ? 'tablet' : 'laptop' %>" class="size-4"></i>
+            </span>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <p class="text-sm font-medium text-slate-900 truncate"><%= sess.device.label %></p>
+                <% if (sess.isCurrent) { %>
+                  <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
+                    This device
+                  </span>
+                <% } %>
+                <% if (sess.rememberMe) { %>
+                  <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+                    30d
+                  </span>
+                <% } %>
+              </div>
+              <p class="text-xs text-slate-500 mt-0.5">
+                IP: <span class="font-mono"><%= sess.ip %></span>
+                &middot;
+                Active <%= new Date(sess.lastActiveAt).toLocaleString() %>
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            data-revoke-session="<%= sess.id %>"
+            data-is-current="<%= sess.isCurrent ? 'true' : 'false' %>"
+            class="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 transition disabled:opacity-60"
+          >
+            <%= sess.isCurrent ? 'Sign out' : 'Revoke' %>
+          </button>
+        </li>
+      <% }); %>
+    </ul>
+  </section>
+
+  <!-- Change Password -->
+  <section class="lg:col-span-2 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs self-start">
+    <div class="mb-5">
+      <h2 class="text-sm font-semibold text-slate-900">Change password</h2>
+      <p class="text-xs text-slate-500 mt-0.5">Updating your password signs out all other active devices.</p>
+    </div>
+
+    <form id="change-password-form" class="space-y-4" novalidate>
+      <%- include('../../user_org_auth/views/partials/password-field', {
+        id: 'current-password',
+        name: 'currentPassword',
+        label: 'Current password',
+        placeholder: 'Enter current password',
+        autocomplete: 'current-password'
+      }) %>
+
+      <%- include('../../user_org_auth/views/partials/password-field', {
+        id: 'new-password',
+        name: 'newPassword',
+        label: 'New password',
+        placeholder: 'Create a strong new password',
+        autocomplete: 'new-password',
+        strength: true
+      }) %>
+
+      <%- include('../../user_org_auth/views/partials/password-field', {
+        id: 'confirm-new-password',
+        name: 'confirmPassword',
+        label: 'Confirm new password',
+        placeholder: 'Re-enter new password',
+        autocomplete: 'new-password'
+      }) %>
+
+      <button
+        type="submit"
+        class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-xs hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-slate-900/15 transition disabled:opacity-60"
+      >
+        <span data-btn-label>Update password</span>
+        <span data-btn-spinner class="hidden animate-spin size-4 border-2 border-current border-t-transparent rounded-full"></span>
+      </button>
+    </form>
+  </section>
+</div>
+
+<%- include('../../../views/partials/app-end', { pageScripts: ['/js/portal/account.js'] }) %>

@@ -1,0 +1,117 @@
+<%- include('./partials/layout-start', { title: 'Team Access', activeAdminNav: 'admins' }) %>
+
+<div class="mb-6">
+  <h2 class="text-2xl font-semibold tracking-tight text-slate-900">Super Admin Team Access</h2>
+  <p class="mt-1 text-sm text-slate-500">
+    Main owner <strong class="text-slate-800"><%= ownerEmail %></strong> can grant or revoke Super Admin access for multiple Gmail or email addresses.
+  </p>
+</div>
+
+<% if (isOwner) { %>
+  <section class="mb-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs">
+    <h3 class="text-sm font-semibold text-slate-900 mb-1">Grant Super Admin Access</h3>
+    <p class="text-xs text-slate-500 mb-4">Invited emails can activate their account via <strong>Gmail Sign-In</strong> or <strong>Email OTP</strong> at <code class="rounded bg-slate-100 px-1.5 py-0.5">/superadmin/register</code>.</p>
+    <form id="invite-admin-form" class="grid grid-cols-1 md:grid-cols-[1fr_240px_auto] gap-3 items-start" novalidate>
+      <div>
+        <input name="email" type="email" required placeholder="teammate@gmail.com" class="block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-900/5" />
+        <p data-error-for="email" class="hidden mt-1 text-xs font-medium text-rose-600"></p>
+      </div>
+      <div>
+        <input name="name" type="text" placeholder="Display name (optional)" class="block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-900/5" />
+      </div>
+      <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-medium text-white hover:bg-slate-800 transition disabled:opacity-60">
+        <i data-lucide="user-plus" class="size-4" data-btn-icon></i>
+        <span data-btn-label>Grant access</span>
+        <span data-btn-spinner class="hidden animate-spin size-4 border-2 border-current border-t-transparent rounded-full"></span>
+      </button>
+    </form>
+  </section>
+<% } else { %>
+  <div class="mb-6 rounded-xl border border-slate-200 bg-slate-100/80 px-4 py-3 text-xs text-slate-600 flex items-center gap-2">
+    <i data-lucide="lock" class="size-4 text-slate-500 shrink-0"></i>
+    <span>Only the main platform owner (<strong><%= ownerEmail %></strong>) can grant, disable, or remove Super Admin access.</span>
+  </div>
+<% } %>
+
+<div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
+  <div class="overflow-x-auto">
+    <table class="min-w-full divide-y divide-slate-200 text-sm">
+      <thead class="bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+        <tr>
+          <th class="px-5 py-3">Administrator</th>
+          <th class="px-4 py-3">Role</th>
+          <th class="px-4 py-3">Status</th>
+          <th class="px-4 py-3">Sign-in</th>
+          <th class="px-4 py-3">Last login</th>
+          <% if (isOwner) { %>
+            <th class="px-5 py-3 text-right">Actions</th>
+          <% } %>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        <% admins.forEach(function(adm) { %>
+          <tr>
+            <td class="px-5 py-3.5">
+              <div class="flex items-center gap-3">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-full <%= adm.isOwner ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-700' %> text-[11px] font-semibold">
+                  <%= (adm.name || adm.email).slice(0, 2).toUpperCase() %>
+                </span>
+                <div class="min-w-0">
+                  <p class="font-semibold text-slate-900 truncate"><%= adm.name || 'Pending activation' %></p>
+                  <p class="text-xs text-slate-500 truncate"><%= adm.email %></p>
+                </div>
+              </div>
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap">
+              <% if (adm.isOwner) { %>
+                <span class="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-600/20">Owner</span>
+              <% } else { %>
+                <span class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-medium text-slate-700">Super Admin</span>
+              <% } %>
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap">
+              <% if (adm.status === 'active') { %>
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">Active</span>
+              <% } else if (adm.status === 'invited') { %>
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20">Invited</span>
+              <% } else { %>
+                <span class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-600/20">Disabled</span>
+              <% } %>
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-600 capitalize">
+              <%= adm.authProviders.length ? adm.authProviders.join(', ') : 'Awaiting setup' %>
+            </td>
+            <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-500">
+              <%= adm.lastLoginAt ? new Date(adm.lastLoginAt).toLocaleString() : 'Never' %>
+            </td>
+            <% if (isOwner) { %>
+              <td class="px-5 py-3.5 whitespace-nowrap text-right">
+                <% if (adm.isOwner) { %>
+                  <span class="text-xs text-slate-400">Protected</span>
+                <% } else { %>
+                  <div class="inline-flex items-center gap-1.5">
+                    <% if (adm.status === 'disabled') { %>
+                      <button type="button" data-admin-toggle="<%= adm.id %>" data-next-active="true" data-admin-email="<%= adm.email %>" class="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-700">Enable</button>
+                    <% } else { %>
+                      <button type="button" data-admin-toggle="<%= adm.id %>" data-next-active="false" data-admin-email="<%= adm.email %>" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-amber-50 hover:text-amber-800">Disable</button>
+                    <% } %>
+                    <button type="button" data-admin-remove="<%= adm.id %>" data-admin-email="<%= adm.email %>" class="rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50">Remove</button>
+                  </div>
+                <% } %>
+              </td>
+            <% } %>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<% if (envAllowlist && envAllowlist.length > 0) { %>
+  <div class="mt-5 rounded-xl border border-dashed border-slate-300 bg-white/70 px-4 py-3 text-xs text-slate-600">
+    <strong class="text-slate-800">Also allowlisted via `.env` (`SUPERADMIN_EMAILS`):</strong>
+    <span class="ml-1 font-mono"><%= envAllowlist.join(', ') %></span>
+  </div>
+<% } %>
+
+<%- include('./partials/layout-end', { pageScripts: ['/js/superadmin/admin-team.js'] }) %>

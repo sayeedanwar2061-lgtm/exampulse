@@ -1,0 +1,164 @@
+<%- include('./partials/auth-start', {
+  title: 'Create individual account',
+  maxWidthClass: 'max-w-[450px]',
+  topRightLink: { prefix: 'Already registered?', label: 'Sign in', href: '/login' }
+}) %>
+
+<div class="rounded-2xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-sm shadow-slate-900/[0.03] lg:border-0 lg:p-0 lg:shadow-none">
+  <div class="mb-6">
+    <div class="inline-flex items-center gap-1.5 rounded-full bg-indigo-50 px-2.5 py-1 text-[11px] font-medium text-indigo-700 ring-1 ring-inset ring-indigo-600/15 mb-3">
+      <i data-lucide="user" class="size-3"></i>
+      Individual User
+    </div>
+    <h2 class="text-2xl font-semibold tracking-tight text-slate-900">Create your account</h2>
+    <p class="mt-1.5 text-sm text-slate-500">
+      Sign up with Google or verify your email — both unlock dual sign-in.
+    </p>
+  </div>
+
+  <!-- Stepper -->
+  <%- include('./partials/stepper', {
+    id: 'user-reg-stepper',
+    steps: ['Email', 'Verify OTP', 'Password']
+  }) %>
+
+  <!-- STEP 1: Google Signup OR Email Entry -->
+  <section id="user-step-1" class="space-y-5 animate-fade-up">
+    <%- include('./partials/google-button', { label: 'Sign up with Google', intent: 'register', accountType: 'user' }) %>
+    <p class="-mt-3 text-[11px] text-center text-slate-400">
+      We'll verify your Google profile, then ask you to set a password.
+    </p>
+
+    <div class="relative">
+      <div class="absolute inset-0 flex items-center" aria-hidden="true">
+        <div class="w-full border-t border-slate-200"></div>
+      </div>
+      <div class="relative flex justify-center">
+        <span class="bg-white px-3 text-[11px] font-medium uppercase tracking-wider text-slate-400">
+          Or sign up with email
+        </span>
+      </div>
+    </div>
+
+    <form id="user-email-form" class="space-y-4" novalidate>
+      <div class="space-y-1.5">
+        <label for="reg-user-email" class="block text-[13px] font-medium text-slate-700">
+          Email address
+        </label>
+        <input
+          id="reg-user-email"
+          name="email"
+          type="email"
+          autocomplete="email"
+          required
+          placeholder="you@example.com"
+          class="block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs transition focus:border-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-900/5"
+        />
+        <p data-error-for="email" class="hidden text-xs font-medium text-rose-600"></p>
+      </div>
+
+      <button
+        type="submit"
+        class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-xs transition hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-slate-900/15 disabled:opacity-60"
+      >
+        <span data-btn-label>Send verification code</span>
+        <i data-lucide="arrow-right" class="size-4" data-btn-icon></i>
+        <span data-btn-spinner class="hidden animate-spin size-4 border-2 border-current border-t-transparent rounded-full"></span>
+      </button>
+    </form>
+  </section>
+
+  <!-- STEP 2: OTP Verification -->
+  <section id="user-step-2" class="hidden animate-fade-up">
+    <%- include('./partials/otp-panel', { id: 'user-otp-widget' }) %>
+  </section>
+
+  <!-- STEP 3: Profile Details + Create & Confirm Password -->
+  <section id="user-step-3" class="hidden animate-fade-up">
+    <div class="mb-4 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5 flex items-center gap-2.5 text-xs text-emerald-800">
+      <i data-lucide="badge-check" class="size-4 shrink-0 text-emerald-600"></i>
+      <span>Email verified: <strong id="user-verified-email" class="font-semibold"></strong></span>
+    </div>
+
+    <form id="user-complete-form" class="space-y-4" novalidate>
+      <div class="space-y-1.5">
+        <label for="reg-user-name" class="block text-[13px] font-medium text-slate-700">Full name</label>
+        <input
+          id="reg-user-name"
+          name="fullName"
+          type="text"
+          autocomplete="name"
+          required
+          placeholder="Alex Morgan"
+          class="block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs transition focus:border-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-900/5"
+        />
+        <p data-error-for="fullName" class="hidden text-xs font-medium text-rose-600"></p>
+      </div>
+
+      <div class="space-y-1.5">
+        <label for="reg-user-phone" class="block text-[13px] font-medium text-slate-700">
+          Phone number <span class="text-slate-400 font-normal">(optional)</span>
+        </label>
+        <input
+          id="reg-user-phone"
+          name="phone"
+          type="tel"
+          autocomplete="tel"
+          placeholder="+1 555 000 0000"
+          class="block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 shadow-2xs transition focus:border-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-900/5"
+        />
+        <p data-error-for="phone" class="hidden text-xs font-medium text-rose-600"></p>
+      </div>
+
+      <%- include('./partials/password-field', {
+        id: 'reg-user-password',
+        name: 'password',
+        label: 'Create password',
+        placeholder: 'Create a strong password',
+        autocomplete: 'new-password',
+        strength: true
+      }) %>
+
+      <%- include('./partials/password-field', {
+        id: 'reg-user-confirm',
+        name: 'confirmPassword',
+        label: 'Confirm password',
+        placeholder: 'Re-enter your password',
+        autocomplete: 'new-password'
+      }) %>
+
+      <label class="flex items-start gap-2.5 pt-1 cursor-pointer select-none">
+        <input
+          id="reg-user-terms"
+          name="acceptTerms"
+          type="checkbox"
+          required
+          class="mt-0.5 size-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900/20"
+        />
+        <span class="text-xs leading-relaxed text-slate-600">
+          I agree to the <span class="font-medium text-slate-900">Terms of Service</span> and <span class="font-medium text-slate-900">Privacy Policy</span>.
+        </span>
+      </label>
+      <p data-error-for="acceptTerms" class="hidden text-xs font-medium text-rose-600 -mt-2"></p>
+
+      <button
+        type="submit"
+        class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white shadow-xs transition hover:bg-slate-800 focus:outline-none focus:ring-4 focus:ring-slate-900/15 disabled:opacity-60"
+      >
+        <span data-btn-label>Create account</span>
+        <i data-lucide="arrow-right" class="size-4" data-btn-icon></i>
+        <span data-btn-spinner class="hidden animate-spin size-4 border-2 border-current border-t-transparent rounded-full"></span>
+      </button>
+    </form>
+  </section>
+
+  <!-- Switch to Org Registration -->
+  <div class="mt-7 pt-5 border-t border-slate-100 text-center text-xs text-slate-500">
+    Setting up for a school, college, or institute?
+    <a href="/register/organization" class="font-medium text-indigo-600 hover:text-indigo-700 ml-1">
+      Register an organization
+    </a>
+  </div>
+</div>
+
+<%- include('./partials/auth-end', { pageScripts: ['/js/user_org_auth/otp-input.js', '/js/user_org_auth/register-user.js'] }) %>

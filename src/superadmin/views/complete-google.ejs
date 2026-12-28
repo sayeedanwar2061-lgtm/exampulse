@@ -1,0 +1,45 @@
+<%- include('./partials/auth-shell-start', {
+  title: 'Complete Super Admin Setup',
+  heading: 'Complete your setup',
+  subheading: 'Set your display name and password to enable dual sign-in.',
+  maxWidth: 'max-w-[440px]',
+  footerHtml: '<a href="/superadmin/login" class="text-slate-300 hover:text-white underline underline-offset-4">Cancel &amp; return</a>'
+}) %>
+
+<div class="rounded-xl bg-white text-slate-900 p-5 sm:p-6">
+  <div class="mb-5 flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5">
+    <% if (googleProfile.avatarUrl) { %>
+      <img src="<%= googleProfile.avatarUrl %>" alt="" class="size-10 rounded-full object-cover" referrerpolicy="no-referrer" />
+    <% } else { %>
+      <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-xs font-semibold text-white">
+        <%= (googleProfile.fullName || googleProfile.email).slice(0, 2).toUpperCase() %>
+      </span>
+    <% } %>
+    <div class="min-w-0 flex-1">
+      <div class="flex items-center gap-1.5">
+        <p class="text-sm font-semibold text-slate-900 truncate"><%= googleProfile.fullName || 'Super Admin' %></p>
+        <span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-emerald-800"><%= googleProfile.role === 'owner' ? 'Owner' : 'Admin' %></span>
+      </div>
+      <p class="text-xs text-slate-600 truncate"><%= googleProfile.email %></p>
+    </div>
+  </div>
+
+  <form id="admin-google-complete-form" class="space-y-4" novalidate>
+    <div class="space-y-1.5">
+      <label for="ag-name" class="block text-[13px] font-medium text-slate-700">Full name</label>
+      <input id="ag-name" name="name" type="text" required value="<%= googleProfile.fullName %>" class="block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-900/5" />
+      <p data-error-for="name" class="hidden text-xs font-medium text-rose-600"></p>
+    </div>
+
+    <%- include('../../user_org_auth/views/partials/password-field', { id: 'ag-password', name: 'password', label: 'Create password', placeholder: 'Strong password', autocomplete: 'new-password', strength: true }) %>
+    <%- include('../../user_org_auth/views/partials/password-field', { id: 'ag-confirm', name: 'confirmPassword', label: 'Confirm password', placeholder: 'Re-enter password', autocomplete: 'new-password' }) %>
+
+    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60">
+      <span data-btn-label>Activate Super Admin</span>
+      <i data-lucide="arrow-right" class="size-4" data-btn-icon></i>
+      <span data-btn-spinner class="hidden animate-spin size-4 border-2 border-current border-t-transparent rounded-full"></span>
+    </button>
+  </form>
+</div>
+
+<%- include('./partials/auth-shell-end', { pageScripts: ['/js/superadmin/admin-complete-google.js'] }) %>

@@ -1,0 +1,19 @@
+<%
+  const sizeClass = typeof size !== 'undefined' ? size : 'size-4';
+  const showLabel = typeof withLabel !== 'undefined' && withLabel;
+%>
+<% if (showLabel) { %>
+  <span class="inline-flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700 ring-1 ring-inset ring-sky-500/20" title="Verified Organization">
+    <svg class="<%= sizeClass %> shrink-0 text-[#0ea5e9]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 2l2.39 1.73 2.95-.02.93 2.81 2.38 1.74-.9 2.81.9 2.82-2.38 1.74-.93 2.81-2.95-.02L12 20.15l-2.39-1.73-2.95.02-.93-2.81-2.38-1.74.9-2.82-.9-2.81 2.38-1.74.93-2.81 2.95.02L12 2z" fill="#0284c7"/>
+      <path d="M10.5 14.3l-2.4-2.4 1.15-1.15 1.25 1.25 4.25-4.25 1.15 1.15-5.4 5.4z" fill="#ffffff"/>
+    </svg>
+    Verified
+  </span>
+<% } else { %>
+  <svg class="<%= sizeClass %> shrink-0 inline-block align-middle" viewBox="0 0 24 24" fill="none" aria-label="Blue Tick Verified" role="img">
+    <title>Blue Tick Verified Organization</title>
+    <path d="M12 2l2.39 1.73 2.95-.02.93 2.81 2.38 1.74-.9 2.81.9 2.82-2.38 1.74-.93 2.81-2.95-.02L12 20.15l-2.39-1.73-2.95.02-.93-2.81-2.38-1.74.9-2.82-.9-2.81 2.38-1.74.93-2.81 2.95.02L12 2z" fill="#0284c7"/>
+    <path d="M10.5 14.3l-2.4-2.4 1.15-1.15 1.25 1.25 4.25-4.25 1.15 1.15-5.4 5.4z" fill="#ffffff"/>
+  </svg>
+<% } %>

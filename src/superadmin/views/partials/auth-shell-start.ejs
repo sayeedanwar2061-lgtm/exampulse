@@ -1,0 +1,19 @@
+<%- include('../../../../views/partials/head', { title: title || 'Super Admin' }) %>
+<div class="min-h-screen bg-slate-950 text-white flex flex-col justify-center items-center px-5 py-10 relative overflow-hidden">
+  <div class="pointer-events-none absolute inset-0 bg-auth-grid opacity-70"></div>
+  <div class="pointer-events-none absolute -top-24 right-1/4 size-96 rounded-full bg-indigo-500/20 blur-3xl"></div>
+  <div class="pointer-events-none absolute bottom-0 left-1/4 size-80 rounded-full bg-sky-500/10 blur-3xl"></div>
+
+  <div class="relative z-10 w-full <%= typeof maxWidth !== 'undefined' ? maxWidth : 'max-w-[420px]' %> animate-fade-up">
+    <div class="flex flex-col items-center text-center mb-7">
+      <a href="/superadmin/login" class="flex size-12 items-center justify-center rounded-2xl bg-indigo-600 text-white shadow-lg shadow-indigo-950/50 ring-1 ring-white/15 mb-4">
+        <i data-lucide="shield-check" class="size-6"></i>
+      </a>
+      <span class="text-[11px] font-semibold uppercase tracking-[0.18em] text-indigo-300"><%= appName %> Control Plane</span>
+      <h1 class="mt-2 text-2xl font-semibold tracking-tight text-white"><%= heading %></h1>
+      <% if (typeof subheading !== 'undefined' && subheading) { %>
+        <p class="mt-1.5 text-sm text-slate-400"><%= subheading %></p>
+      <% } %>
+    </div>
+
+    <div class="rounded-2xl border border-white/10 bg-slate-900/85 backdrop-blur-md p-6 sm:p-7 shadow-2xl">

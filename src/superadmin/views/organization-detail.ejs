@@ -1,0 +1,164 @@
+<%- include('./partials/layout-start', { title: org.name, activeAdminNav: 'organizations' }) %>
+
+<div class="mb-5">
+  <a href="/superadmin/organizations" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 transition">
+    <i data-lucide="arrow-left" class="size-3.5"></i>
+    Back to Organizations
+  </a>
+</div>
+
+<!-- Organization Header Card -->
+<div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+  <div class="flex items-start gap-4 min-w-0">
+    <span class="flex size-12 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-sm font-semibold text-white">
+      <%= org.name.slice(0, 2).toUpperCase() %>
+    </span>
+    <div class="min-w-0">
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 class="text-xl font-semibold tracking-tight text-slate-900"><%= org.name %></h2>
+        <% if (org.isBlueTickVerified) { %>
+          <%- include('./partials/blue-tick', { size: 'size-5' }) %>
+        <% } %>
+        <%- include('./partials/status-badge', { status: org.approvalStatus }) %>
+      </div>
+      <p class="mt-1 text-sm text-slate-500"><%= org.type %> &middot; <%= org.contactPerson %> &middot; <%= org.email %></p>
+      <% if (org.rejectionReason) { %>
+        <p class="mt-2 text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-3 py-1.5 inline-block">
+          <strong>Rejection reason:</strong> <%= org.rejectionReason %>
+        </p>
+      <% } %>
+      <% if (org.suspendedReason) { %>
+        <p class="mt-2 text-xs text-slate-700 bg-slate-100 border border-slate-200 rounded-lg px-3 py-1.5 inline-block">
+          <strong>Suspension reason:</strong> <%= org.suspendedReason %>
+        </p>
+      <% } %>
+    </div>
+  </div>
+
+  <!-- Primary Action Buttons -->
+  <div class="flex flex-wrap items-center gap-2 shrink-0">
+    <% if (org.approvalStatus === 'pending' || org.approvalStatus === 'rejected') { %>
+      <button type="button" data-org-action="approve" data-org-id="<%= org.id %>" data-org-name="<%= org.name %>" class="rounded-lg bg-emerald-600 px-3.5 py-2 text-xs font-medium text-white hover:bg-emerald-700 transition">
+        Approve Organization
+      </button>
+    <% } %>
+    <% if (org.approvalStatus === 'pending') { %>
+      <button type="button" data-org-action="reject" data-org-id="<%= org.id %>" data-org-name="<%= org.name %>" class="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-700 hover:bg-rose-100 transition">
+        Reject
+      </button>
+    <% } %>
+    <% if (org.approvalStatus === 'approved') { %>
+      <button type="button" data-org-action="suspend" data-org-id="<%= org.id %>" data-org-name="<%= org.name %>" class="rounded-lg border border-rose-200 bg-white px-3.5 py-2 text-xs font-medium text-rose-700 hover:bg-rose-50 transition">
+        Suspend
+      </button>
+    <% } %>
+    <% if (org.approvalStatus === 'suspended') { %>
+      <button type="button" data-org-action="reactivate" data-org-id="<%= org.id %>" data-org-name="<%= org.name %>" class="rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800 transition">
+        Reactivate
+      </button>
+    <% } %>
+  </div>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+  <!-- Left: Details + Blue Tick Control + Internal Notes -->
+  <div class="lg:col-span-3 space-y-6">
+    <!-- Blue Tick Verification Card -->
+    <section class="rounded-2xl border <%= org.isBlueTickVerified ? 'border-sky-200 bg-sky-50/40' : 'border-slate-200 bg-white' %> p-6 shadow-2xs">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="flex items-start gap-3">
+          <span class="flex size-10 shrink-0 items-center justify-center rounded-xl <%= org.isBlueTickVerified ? 'bg-sky-100' : 'bg-slate-100' %>">
+            <%- include('./partials/blue-tick', { size: 'size-5' }) %>
+          </span>
+          <div>
+            <h3 class="text-sm font-semibold text-slate-900">Blue Tick Verification</h3>
+            <p class="text-xs text-slate-600 mt-0.5">
+              <% if (org.isBlueTickVerified) { %>
+                Verified on <%= org.blueTickVerifiedAt ? new Date(org.blueTickVerifiedAt).toLocaleDateString() : 'N/A' %>.
+                <% if (org.blueTickNote) { %> Note: &ldquo;<%= org.blueTickNote %>&rdquo;<% } %>
+              <% } else if (org.approvalStatus !== 'approved') { %>
+                Approve this organization first to unlock Blue Tick Verification.
+              <% } else { %>
+                Grant the official blue verified badge to confirm institutional authenticity.
+              <% } %>
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          data-org-action="blue-tick"
+          data-org-id="<%= org.id %>"
+          data-org-name="<%= org.name %>"
+          data-next-verified="<%= org.isBlueTickVerified ? 'false' : 'true' %>"
+          data-approved="<%= org.approvalStatus === 'approved' ? 'true' : 'false' %>"
+          class="shrink-0 rounded-lg px-4 py-2 text-xs font-medium transition <%= org.isBlueTickVerified ? 'border border-rose-200 bg-white text-rose-700 hover:bg-rose-50' : 'bg-sky-600 text-white hover:bg-sky-700' %>"
+        >
+          <%= org.isBlueTickVerified ? 'Revoke Blue Tick' : 'Grant Blue Tick' %>
+        </button>
+      </div>
+    </section>
+
+    <!-- Organization Profile -->
+    <section class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
+      <div class="px-6 py-4 border-b border-slate-100">
+        <h3 class="text-sm font-semibold text-slate-900">Institution Profile</h3>
+      </div>
+      <dl class="divide-y divide-slate-100 text-sm">
+        <div class="px-6 py-3.5 grid grid-cols-3 gap-4"><dt class="text-slate-500">Official email</dt><dd class="col-span-2 text-slate-900 break-all"><%= org.email %></dd></div>
+        <div class="px-6 py-3.5 grid grid-cols-3 gap-4"><dt class="text-slate-500">Institution type</dt><dd class="col-span-2 text-slate-900"><%= org.type %></dd></div>
+        <div class="px-6 py-3.5 grid grid-cols-3 gap-4"><dt class="text-slate-500">Contact person</dt><dd class="col-span-2 text-slate-900"><%= org.contactPerson %></dd></div>
+        <div class="px-6 py-3.5 grid grid-cols-3 gap-4"><dt class="text-slate-500">Auth providers</dt><dd class="col-span-2 text-slate-900 capitalize"><%= org.authProviders.join(', ') %></dd></div>
+        <div class="px-6 py-3.5 grid grid-cols-3 gap-4"><dt class="text-slate-500">Active sessions</dt><dd class="col-span-2 text-slate-900 tabular-nums"><%= activeSessions %></dd></div>
+        <div class="px-6 py-3.5 grid grid-cols-3 gap-4"><dt class="text-slate-500">Registered</dt><dd class="col-span-2 text-slate-900"><%= new Date(org.createdAt).toLocaleString() %></dd></div>
+        <div class="px-6 py-3.5 grid grid-cols-3 gap-4"><dt class="text-slate-500">Last login</dt><dd class="col-span-2 text-slate-900"><%= org.lastLoginAt ? new Date(org.lastLoginAt).toLocaleString() : 'Never' %></dd></div>
+      </dl>
+    </section>
+
+    <!-- Private Internal Admin Notes -->
+    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs">
+      <h3 class="text-sm font-semibold text-slate-900">Internal Admin Notes</h3>
+      <p class="text-xs text-slate-500 mt-0.5 mb-3">Private to Super Admins only — never visible to the organization.</p>
+      <form id="admin-notes-form" data-org-id="<%= org.id %>" class="space-y-3">
+        <textarea
+          name="adminNotes"
+          rows="4"
+          placeholder="Document review notes, verification phone call summary, website checked..."
+          class="block w-full rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-900/5"
+        ><%= org.adminNotes %></textarea>
+        <div class="flex justify-end">
+          <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 transition disabled:opacity-60">
+            <span data-btn-label>Save notes</span>
+            <span data-btn-spinner class="hidden animate-spin size-3.5 border-2 border-current border-t-transparent rounded-full"></span>
+          </button>
+        </div>
+      </form>
+    </section>
+  </div>
+
+  <!-- Right: Audit Timeline -->
+  <section class="lg:col-span-2 rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs self-start">
+    <div class="px-6 py-4 border-b border-slate-100">
+      <h3 class="text-sm font-semibold text-slate-900">Audit Timeline</h3>
+    </div>
+    <% if (auditLogs.length === 0) { %>
+      <div class="px-6 py-10 text-center text-xs text-slate-500">No actions recorded for this organization yet.</div>
+    <% } else { %>
+      <ul class="divide-y divide-slate-100">
+        <% auditLogs.forEach(function(log) { %>
+          <li class="px-6 py-3.5 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-slate-900"><%= log.action.replace('ORG_', '').replace(/_/g, ' ') %></span>
+              <span class="text-slate-400"><%= new Date(log.createdAt).toLocaleString() %></span>
+            </div>
+            <p class="text-slate-500 mt-0.5">by <%= log.adminName %></p>
+            <% if (log.note) { %>
+              <p class="mt-1 rounded-md bg-slate-50 px-2.5 py-1.5 text-slate-700 border border-slate-100"><%= log.note %></p>
+            <% } %>
+          </li>
+        <% }); %>
+      </ul>
+    <% } %>
+  </section>
+</div>
+
+<%- include('./partials/layout-end', { pageScripts: ['/js/superadmin/admin-orgs.js'] }) %>

@@ -1,0 +1,98 @@
+<%- include('./partials/auth-shell-start', {
+  title: 'Super Admin Sign In',
+  heading: 'Super Admin Sign In',
+  subheading: 'Restricted SaaS management console.'
+}) %>
+
+<div class="space-y-5">
+  <button
+    type="button"
+    data-admin-google-trigger
+    data-admin-google-href="/superadmin/auth/google?intent=login"
+    class="w-full inline-flex items-center justify-center gap-2.5 rounded-lg border border-white/15 bg-white px-4 py-2.5 text-sm font-medium text-slate-900 shadow-sm transition hover:bg-slate-100 disabled:opacity-60"
+  >
+    <svg class="size-[18px] shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+      <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"/>
+      <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96H1.29v3.09C3.26 21.3 7.31 24 12 24z"/>
+      <path fill="#FBBC05" d="M5.27 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.98-3.09z"/>
+      <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"/>
+    </svg>
+    <span>Continue with Google</span>
+    <% if (devGoogleMock) { %>
+      <span class="rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-amber-800">Dev</span>
+    <% } %>
+  </button>
+
+  <div class="relative">
+    <div class="absolute inset-0 flex items-center" aria-hidden="true">
+      <div class="w-full border-t border-white/10"></div>
+    </div>
+    <div class="relative flex justify-center">
+      <span class="bg-slate-900 px-3 text-[10px] font-medium uppercase tracking-widest text-slate-500">Or with email</span>
+    </div>
+  </div>
+
+  <form id="admin-login-form" class="space-y-4" novalidate>
+    <div class="space-y-1.5">
+      <label for="admin-email" class="block text-xs font-medium text-slate-300">Admin email</label>
+      <input
+        id="admin-email"
+        name="email"
+        type="email"
+        autocomplete="email"
+        required
+        placeholder="you@gmail.com"
+        class="block w-full rounded-lg border border-white/15 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-500/20"
+      />
+      <p data-error-for="email" class="hidden text-xs font-medium text-rose-400"></p>
+    </div>
+
+    <div class="space-y-1.5">
+      <div class="flex items-center justify-between">
+        <label for="admin-password" class="block text-xs font-medium text-slate-300">Password</label>
+        <a href="/superadmin/forgot-password" class="text-xs font-medium text-indigo-300 hover:text-indigo-200 transition">Forgot password?</a>
+      </div>
+      <div class="relative">
+        <input
+          id="admin-password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          required
+          placeholder="Enter admin password"
+          class="block w-full rounded-lg border border-white/15 bg-slate-950/70 py-2.5 pl-3.5 pr-11 text-sm text-white placeholder:text-slate-500 focus:border-indigo-400 focus:outline-none focus:ring-4 focus:ring-indigo-500/20"
+        />
+        <button
+          type="button"
+          data-password-toggle="admin-password"
+          aria-label="Toggle password visibility"
+          class="absolute inset-y-0 right-0 flex items-center px-3 text-slate-400 hover:text-white"
+        >
+          <span data-icon-show><i data-lucide="eye" class="size-4"></i></span>
+          <span data-icon-hide class="hidden"><i data-lucide="eye-off" class="size-4"></i></span>
+        </button>
+      </div>
+      <p data-error-for="password" class="hidden text-xs font-medium text-rose-400"></p>
+    </div>
+
+    <div id="admin-login-alert" class="hidden rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs font-medium text-rose-200">
+      <span data-alert-text></span>
+    </div>
+
+    <button
+      type="submit"
+      class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-xs transition hover:bg-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/30 disabled:opacity-60"
+    >
+      <span data-btn-label>Sign in to console</span>
+      <i data-lucide="arrow-right" class="size-4" data-btn-icon></i>
+      <span data-btn-spinner class="hidden animate-spin size-4 border-2 border-current border-t-transparent rounded-full"></span>
+    </button>
+  </form>
+
+  <div class="pt-4 border-t border-white/10 text-center text-xs text-slate-400">
+    Invited or first-time owner?
+    <a href="/superadmin/register" class="font-medium text-indigo-300 hover:text-indigo-200 ml-1">Register / Activate with Gmail</a>
+  </div>
+</div>
+
+<%- include('./partials/auth-shell-end', { pageScripts: ['/js/superadmin/admin-google.js', '/js/superadmin/admin-login.js'] }) %>

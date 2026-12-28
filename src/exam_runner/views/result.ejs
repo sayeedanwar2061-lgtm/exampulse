@@ -1,0 +1,165 @@
+<%- include('../../../views/partials/app-start') %>
+
+<div class="space-y-6">
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+    <div>
+      <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-slate-900"><%= result.exam.title %></h1>
+      <p class="mt-1 text-xs text-slate-500">
+        Conducted by <%= result.exam.organizationName %> · Submitted <%= new Date(result.submittedAt).toLocaleString() %>
+      </p>
+    </div>
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="/exams/results" class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+        <i data-lucide="award" class="size-3.5"></i> My Results
+      </a>
+      <a href="/mistakes" class="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100">
+        <i data-lucide="bar-chart-3" class="size-3.5"></i> Mistakes Analyser
+      </a>
+      <a href="/exams" class="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800">
+        <i data-lucide="arrow-left" class="size-3.5"></i> Explore Exams
+      </a>
+    </div>
+  </div>
+
+  <% if (!result.released) { %>
+    <div class="rounded-2xl border border-indigo-200 bg-indigo-50/50 p-8 text-center space-y-2">
+      <div class="mx-auto flex size-12 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">
+        <i data-lucide="check-circle-2" class="size-6"></i>
+      </div>
+      <h2 class="text-base font-bold text-slate-900">Your Exam Has Been Submitted</h2>
+      <p class="text-xs text-slate-600 max-w-md mx-auto">
+        <% if (result.resultVisibility === 'after_exam_ends') { %>
+          Results and solutions will be unlocked automatically once the exam window ends.
+        <% } else if (result.resultVisibility === 'scheduled_date' && result.publishAt) { %>
+          Results will be published on <%= new Date(result.publishAt).toLocaleString() %>.
+        <% } else { %>
+          Results will be released manually by the organization.
+        <% } %>
+      </p>
+    </div>
+  <% } else { %>
+    <!-- Score Summary -->
+    <% if (result.score) { %>
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div class="rounded-2xl border border-slate-200 bg-white p-4">
+          <p class="text-[11px] font-medium text-slate-500">Score</p>
+          <p class="mt-1 text-2xl font-bold text-slate-900 tabular-nums"><%= result.score.obtained %> / <%= result.score.total %></p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4">
+          <p class="text-[11px] font-medium text-slate-500">Percentage</p>
+          <p class="mt-1 text-2xl font-bold <%= result.score.passed ? 'text-emerald-600' : 'text-rose-600' %> tabular-nums"><%= result.score.percentage %>%</p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4">
+          <p class="text-[11px] font-medium text-slate-500">Status</p>
+          <p class="mt-1 text-xl font-bold <%= result.score.passed ? 'text-emerald-600' : 'text-rose-600' %>"><%= result.score.passed ? 'PASSED' : 'FAILED' %></p>
+        </div>
+        <div class="rounded-2xl border border-slate-200 bg-white p-4">
+          <p class="text-[11px] font-medium text-slate-500">Accuracy</p>
+          <p class="mt-1 text-sm font-bold text-slate-800">
+            <span class="text-emerald-600"><%= result.score.correctCount %> ✓</span> ·
+            <span class="text-rose-600"><%= result.score.incorrectCount %> ✗</span> ·
+            <span class="text-slate-400"><%= result.score.unattemptedCount %> –</span>
+          </p>
+        </div>
+        <% if (result.rankInfo) { %>
+          <div class="rounded-2xl border border-slate-200 bg-white p-4">
+            <p class="text-[11px] font-medium text-slate-500">Rank &amp; %ile</p>
+            <p class="mt-1 text-lg font-bold text-indigo-600 tabular-nums">#<%= result.rankInfo.rank %> <span class="text-xs font-medium text-slate-500">(<%= result.rankInfo.percentile %>%ile)</span></p>
+          </div>
+        <% } %>
+      </div>
+      <%
+        const totalQs = (result.score.correctCount || 0) + (result.score.incorrectCount || 0) + (result.score.unattemptedCount || 0);
+        const cPct = totalQs > 0 ? ((result.score.correctCount / totalQs) * 100).toFixed(1) : 0;
+        const iPct = totalQs > 0 ? ((result.score.incorrectCount / totalQs) * 100).toFixed(1) : 0;
+        const uPct = totalQs > 0 ? ((result.score.unattemptedCount / totalQs) * 100).toFixed(1) : 0;
+        const mins = Math.floor((result.timeSpentSeconds || 0) / 60);
+        const secs = (result.timeSpentSeconds || 0) % 60;
+      %>
+      <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="font-semibold text-slate-700">Question Breakdown (<%= totalQs %> questions)</span>
+          <span class="text-slate-500">Time Spent: <strong class="text-slate-900"><%= mins %>m <%= secs %>s</strong> · Passing: <strong class="text-slate-900"><%= result.exam.passingPercentage %>%</strong></span>
+        </div>
+        <div class="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden flex">
+          <div class="bg-emerald-500 h-full" style="width: <%= cPct %>%" title="Correct: <%= result.score.correctCount %>"></div>
+          <div class="bg-rose-500 h-full" style="width: <%= iPct %>%" title="Incorrect: <%= result.score.incorrectCount %>"></div>
+          <div class="bg-slate-300 h-full" style="width: <%= uPct %>%" title="Unattempted: <%= result.score.unattemptedCount %>"></div>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 text-[11px] text-slate-600">
+          <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full bg-emerald-500"></span> Correct: <strong><%= result.score.correctCount %></strong> (<%= cPct %>%)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full bg-rose-500"></span> Incorrect: <strong><%= result.score.incorrectCount %></strong> (<%= iPct %>%)</span>
+          <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full bg-slate-300"></span> Skipped: <strong><%= result.score.unattemptedCount %></strong> (<%= uPct %>%)</span>
+        </div>
+      </div>
+    <% } %>
+
+    <!-- Solution Review -->
+    <% if (result.reviewQuestions && result.reviewQuestions.length > 0) { %>
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold text-slate-900">Detailed Review</h2>
+          <div id="res-review-filters" class="inline-flex items-center rounded-xl border border-slate-200 bg-white p-1 text-[11px]">
+            <button type="button" data-rf="all" class="rf-btn rounded-lg bg-slate-900 px-2.5 py-1 font-semibold text-white">All</button>
+            <button type="button" data-rf="correct" class="rf-btn rounded-lg px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900">Correct</button>
+            <button type="button" data-rf="incorrect" class="rf-btn rounded-lg px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900">Incorrect</button>
+            <button type="button" data-rf="unattempted" class="rf-btn rounded-lg px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900">Skipped</button>
+          </div>
+        </div>
+        <% result.reviewQuestions.forEach(function(q) {
+          const rfState = q.isCorrect === true ? 'correct' : q.isCorrect === false ? 'incorrect' : 'unattempted';
+        %>
+          <div data-review-card="<%= rfState %>" class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
+            <div class="flex items-center justify-between gap-2 text-xs">
+              <span class="font-bold text-slate-700">Question <%= q.index %></span>
+              <div class="flex items-center gap-2">
+                <span class="rounded-full px-2.5 py-0.5 text-[10px] font-semibold <%= q.isCorrect === true ? 'bg-emerald-50 text-emerald-700' : q.isCorrect === false ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-500' %>">
+                  <%= q.isCorrect === true ? 'Correct' : q.isCorrect === false ? 'Incorrect' : 'Unattempted' %> (<%= q.marksAwarded >= 0 ? `+${q.marksAwarded}` : q.marksAwarded %>)
+                </span>
+              </div>
+            </div>
+
+            <div class="prose prose-sm max-w-none text-slate-900"><%- q.stemHtml %></div>
+
+            <% if (q.options && q.options.length > 0) { %>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                <% q.options.forEach(function(opt) {
+                  const wasPicked = (q.selectedOptionKeys || []).includes(opt.key);
+                  const isRight = opt.isCorrect === true;
+                  let cls = 'border-slate-200 bg-white text-slate-700';
+                  if (isRight) cls = 'border-emerald-400 bg-emerald-50 text-emerald-900 font-semibold';
+                  else if (wasPicked && opt.isCorrect === false) cls = 'border-rose-300 bg-rose-50 text-rose-900';
+                %>
+                  <div class="rounded-xl border px-3 py-2 flex items-center justify-between gap-2 <%= cls %>">
+                    <span><strong><%= opt.key %>.</strong> <%- opt.textHtml %></span>
+                    <% if (wasPicked) { %><span class="text-[10px] uppercase font-bold">Your pick</span><% } %>
+                  </div>
+                <% }); %>
+              </div>
+            <% } else if (q.type === 'numerical' || q.type === 'short_answer') { %>
+              <div class="rounded-xl bg-slate-50 p-3 text-xs space-y-1">
+                <% if (result.rules.showCandidateResponses) { %>
+                  <p>Your Answer: <strong><%= q.type === 'numerical' ? (q.numericAnswer ?? '—') : (q.textAnswer || '—') %></strong></p>
+                <% } %>
+                <% if (result.rules.showCorrectAnswers && q.correctAnswer) { %>
+                  <p class="text-emerald-700">Correct Answer: <strong><%= q.type === 'numerical' ? q.correctAnswer.numericValue : (q.correctAnswer.textAnswers || []).join(' | ') %></strong></p>
+                <% } %>
+              </div>
+            <% } %>
+
+            <% if (q.explanationHtml) { %>
+              <div class="rounded-xl bg-indigo-50/50 border border-indigo-100 p-3 text-xs text-slate-700">
+                <p class="font-bold text-indigo-950 mb-1">Explanation</p>
+                <div><%- q.explanationHtml %></div>
+              </div>
+            <% } %>
+          </div>
+        <% }); %>
+      </div>
+    <% } %>
+  <% } %>
+</div>
+
+<%- include('../../../views/partials/app-end', {
+  pageScripts: ['/js/exam_runner/exam-result.js']
+}) %>

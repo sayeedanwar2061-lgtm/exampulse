@@ -1,0 +1,416 @@
+<%- include('../../../views/partials/app-start', { title: 'Overview', activeNav: 'dashboard' }) %>
+
+<%
+  const isOrg = currentUser.accountType === 'organization';
+  const org = currentUser.organization || null;
+  const approval = isOrg && org ? (org.approvalStatus || 'pending') : null;
+  const hasLocal = currentUser.authProviders.includes('local');
+  const hasGoogle = currentUser.authProviders.includes('google');
+  const devicesHealthy = sessionsCount <= 3;
+
+  const securityChecks = [
+    {
+      done: Boolean(currentUser.emailVerified),
+      title: 'Email verified',
+      desc: currentUser.emailVerified ? 'Confirmed via OTP or Google' : 'Verify your email address',
+    },
+    {
+      done: hasLocal,
+      title: 'Password configured',
+      desc: hasLocal ? 'Protected with bcrypt hashing' : 'Set a local account password',
+    },
+    {
+      done: hasGoogle,
+      title: 'Google sign-in linked',
+      desc: hasGoogle ? 'One-tap OAuth recovery active' : 'Optional — link via matching email',
+    },
+    {
+      done: devicesHealthy,
+      title: 'Active sessions reviewed',
+      desc: devicesHealthy ? `${sessionsCount} active session${sessionsCount === 1 ? '' : 's'} looks healthy` : `${sessionsCount} devices signed in — review recommended`,
+    },
+  ];
+  const passedChecks = securityChecks.filter((c) => c.done).length;
+  const healthPct = Math.round((passedChecks / securityChecks.length) * 100);
+
+  const modules = isOrg
+    ? [
+        { icon: 'book-open', color: 'bg-sky-50 text-sky-600 ring-sky-600/15', title: 'Syllabi', desc: 'View, switch, import, and inline-edit dynamic syllabus trees on one page.', href: '/org/syllabi', live: true },
+        { icon: 'database', color: 'bg-indigo-50 text-indigo-600 ring-indigo-600/15', title: 'Question Bank', desc: 'Author, import, and AI-generate questions mapped to your syllabus tree.', href: '/org/questions', live: true },
+        { icon: 'file-plus-2', color: 'bg-emerald-50 text-emerald-600 ring-emerald-600/15', title: 'Exam Authoring', desc: 'Schedule exams, sections, shuffle, and result rules for your batches.', href: '/org/exams', live: true },
+        { icon: 'inbox', color: 'bg-amber-50 text-amber-600 ring-amber-600/15', title: 'Exam Requests', desc: 'Request missing global exams and track review status.', href: '/org/syllabi?modal=requests', live: true },
+      ]
+    : [
+        { icon: 'compass', color: 'bg-indigo-50 text-indigo-600 ring-indigo-600/15', title: 'Explore Exams', desc: 'Filter live, scheduled, and mock tests and launch in full-screen.', href: '/exams', live: true },
+        { icon: 'award', color: 'bg-emerald-50 text-emerald-600 ring-emerald-600/15', title: 'My Results', desc: 'Review scores, pass status, percentages, and detailed solutions.', href: '/exams/results', live: true },
+        { icon: 'sliders-horizontal', color: 'bg-sky-50 text-sky-600 ring-sky-600/15', title: 'Custom Mock Builder', desc: 'Mix subjects, topics, and difficulty counts to match your plan.', href: null, live: false },
+        { icon: 'bar-chart-3', color: 'bg-amber-50 text-amber-600 ring-amber-600/15', title: 'Mistake Analyzer', desc: 'Spot weak syllabus nodes and review every missed question.', href: '/mistakes', live: true },
+        { icon: 'bookmark-check', color: 'bg-emerald-50 text-emerald-600 ring-emerald-600/15', title: 'Syllabi & Institutes', desc: 'Opt into exam tracks and follow verified institutes.', href: null, live: false },
+      ];
+%>
+
+<!-- Hero Card -->
+<section class="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-2xs mb-6">
+  <div class="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-indigo-100/70 blur-3xl"></div>
+  <div class="pointer-events-none absolute -bottom-24 right-1/3 size-56 rounded-full bg-sky-100/50 blur-3xl"></div>
+
+  <div class="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+    <div class="flex items-start gap-4 min-w-0">
+      <% if (currentUser.avatarUrl) { %>
+        <img src="<%= currentUser.avatarUrl %>" alt="" class="hidden sm:block size-14 rounded-2xl object-cover ring-2 ring-white shadow-md shrink-0" referrerpolicy="no-referrer" />
+      <% } else { %>
+        <span class="hidden sm:flex size-14 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-lg font-semibold text-white shadow-md shadow-slate-900/15">
+          <%= currentUser.initials %>
+        </span>
+      <% } %>
+
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2 mb-2.5">
+          <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset <%= isOrg ? 'bg-sky-50 text-sky-700 ring-sky-600/20' : 'bg-indigo-50 text-indigo-700 ring-indigo-600/20' %>">
+            <i data-lucide="<%= isOrg ? 'building-2' : 'user' %>" class="size-3"></i>
+            <%= isOrg ? 'Organization Workspace' : 'Individual Account' %>
+          </span>
+
+          <% if (currentUser.emailVerified) { %>
+            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
+              <i data-lucide="badge-check" class="size-3"></i>
+              Verified
+            </span>
+          <% } %>
+
+          <% if (currentUser.isDemo) { %>
+            <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20">
+              Demo Account
+            </span>
+          <% } %>
+        </div>
+
+        <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 flex flex-wrap items-center gap-2">
+          <span>Welcome back, <%= currentUser.displayName %></span>
+          <% if (isOrg && org && org.isBlueTickVerified) { %>
+            <%- include('../../superadmin/views/partials/blue-tick', { size: 'size-6' }) %>
+          <% } %>
+        </h1>
+
+        <p class="mt-1.5 text-sm text-slate-500 max-w-2xl">
+          Signed in as <span class="font-medium text-slate-700 break-all"><%= currentUser.email %></span> with a rotating, database-verified JWT session.
+        </p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+      <a
+        href="#profile"
+        class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs sm:text-sm font-medium text-slate-700 shadow-2xs hover:bg-slate-50 transition"
+      >
+        <i data-lucide="<%= isOrg ? 'building-2' : 'id-card' %>" class="size-4 text-slate-500"></i>
+        <span><%= isOrg ? 'Org Profile' : 'Profile' %></span>
+      </a>
+      <a
+        href="/account/security"
+        class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs sm:text-sm font-medium text-white shadow-xs hover:bg-slate-800 transition"
+      >
+        <i data-lucide="shield-check" class="size-4 text-indigo-300"></i>
+        <span>Manage Security</span>
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- Organization Approval / Verification Banner -->
+<% if (isOrg && org) { %>
+  <% if (approval === 'pending') { %>
+    <div class="mb-6 rounded-2xl border border-amber-200 bg-amber-50/90 px-5 py-4 flex items-start gap-3">
+      <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
+        <i data-lucide="clock" class="size-4"></i>
+      </span>
+      <div>
+        <p class="text-sm font-semibold text-amber-900">Pending Super Admin Approval</p>
+        <p class="text-xs text-amber-800/90 mt-0.5 leading-relaxed">
+          Your institution application is under review. You'll receive an email as soon as it is approved.
+        </p>
+      </div>
+    </div>
+  <% } else if (approval === 'rejected') { %>
+    <div class="mb-6 rounded-2xl border border-rose-200 bg-rose-50/90 px-5 py-4 flex items-start gap-3">
+      <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-700">
+        <i data-lucide="x-circle" class="size-4"></i>
+      </span>
+      <div>
+        <p class="text-sm font-semibold text-rose-900">Organization Registration Not Approved</p>
+        <p class="text-xs text-rose-800/90 mt-0.5 leading-relaxed">
+          <%= org.rejectionReason || 'Please contact platform support for details.' %>
+        </p>
+      </div>
+    </div>
+  <% } else if (approval === 'approved' && org.isBlueTickVerified) { %>
+    <div class="mb-6 rounded-2xl border border-sky-200 bg-sky-50/70 px-5 py-3.5 flex items-center gap-3">
+      <%- include('../../superadmin/views/partials/blue-tick', { size: 'size-5' }) %>
+      <p class="text-xs sm:text-sm font-medium text-sky-900">
+        Your organization is <strong>approved</strong> and holds official <strong>Blue Tick Verification</strong>.
+      </p>
+    </div>
+  <% } %>
+<% } %>
+
+<!-- 4-Card Bento KPI Row -->
+<section class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 mb-6">
+  <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:border-slate-300 transition">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500">Sign-in methods</span>
+      <span class="flex size-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+        <i data-lucide="fingerprint" class="size-4"></i>
+      </span>
+    </div>
+    <div class="flex flex-wrap gap-1.5">
+      <% if (hasLocal) { %>
+        <span class="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-medium text-slate-800">
+          <i data-lucide="mail" class="size-3 text-slate-500"></i>
+          Password
+        </span>
+      <% } %>
+      <% if (hasGoogle) { %>
+        <span class="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2 py-1 text-[11px] font-medium text-indigo-800 ring-1 ring-inset ring-indigo-600/15">
+          <i data-lucide="chrome" class="size-3 text-indigo-600"></i>
+          Google
+        </span>
+      <% } %>
+    </div>
+    <p class="mt-3 text-[11px] text-slate-500">
+      <%= hasLocal && hasGoogle ? 'Dual sign-in enabled' : 'Link Google with matching email' %>
+    </p>
+  </div>
+
+  <a href="/account/security" class="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:border-emerald-300 transition">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500">Active sessions</span>
+      <span class="flex size-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+        <i data-lucide="monitor-smartphone" class="size-4"></i>
+      </span>
+    </div>
+    <div class="flex items-baseline gap-2">
+      <p class="text-2xl font-semibold tracking-tight text-slate-900 tabular-nums"><%= sessionsCount %></p>
+      <span class="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-700">
+        <span class="size-1.5 rounded-full bg-emerald-500"></span>
+        Live
+      </span>
+    </div>
+    <p class="mt-1.5 text-[11px] text-slate-500 truncate group-hover:text-emerald-700 transition-colors">
+      <%= currentSession ? currentSession.device.label : 'This browser' %> &rarr;
+    </p>
+  </a>
+
+  <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:border-slate-300 transition">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500">Last sign-in</span>
+      <span class="flex size-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+        <i data-lucide="clock" class="size-4"></i>
+      </span>
+    </div>
+    <p class="text-base font-semibold tracking-tight text-slate-900">
+      <%= currentUser.lastLoginProvider === 'google' ? 'Google OAuth' : 'Email & Password' %>
+    </p>
+    <p class="mt-2 text-[11px] text-slate-500 truncate">
+      <%= currentUser.lastLoginAt ? new Date(currentUser.lastLoginAt).toLocaleString() : 'Just now' %>
+    </p>
+  </div>
+
+  <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs hover:border-slate-300 transition">
+    <div class="flex items-center justify-between mb-3">
+      <span class="text-xs font-medium text-slate-500"><%= isOrg ? 'Org status' : 'Account status' %></span>
+      <span class="flex size-9 items-center justify-center rounded-xl <%= isOrg && approval === 'pending' ? 'bg-amber-50 text-amber-600' : isOrg && approval === 'rejected' ? 'bg-rose-50 text-rose-600' : 'bg-sky-50 text-sky-600' %>">
+        <i data-lucide="<%= isOrg && approval === 'pending' ? 'hourglass' : isOrg && approval === 'rejected' ? 'alert-triangle' : 'shield-check' %>" class="size-4"></i>
+      </span>
+    </div>
+    <p class="text-base font-semibold tracking-tight text-slate-900 capitalize flex items-center gap-1.5">
+      <% if (isOrg) { %>
+        <span><%= approval %></span>
+        <% if (org && org.isBlueTickVerified) { %>
+          <%- include('../../superadmin/views/partials/blue-tick', { size: 'size-4' }) %>
+        <% } %>
+      <% } else { %>
+        <span><%= currentUser.emailVerified ? 'Verified' : 'Unverified' %></span>
+      <% } %>
+    </p>
+    <p class="mt-2 text-[11px] text-slate-500">
+      Since <%= new Date(currentUser.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) %>
+    </p>
+  </div>
+</section>
+
+<!-- Main Detail Split: Profile + Security Health -->
+<div class="grid grid-cols-1 xl:grid-cols-12 gap-5 mb-6">
+  <section id="profile" class="scroll-mt-24 xl:col-span-7 rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-2xs">
+    <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <span class="flex size-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+          <i data-lucide="<%= isOrg ? 'building-2' : 'id-card' %>" class="size-4"></i>
+        </span>
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900">
+            <%= isOrg ? 'Organization Profile' : 'Account Details' %>
+          </h2>
+          <p class="text-[11px] text-slate-500">Verified identity metadata carried across the portal.</p>
+        </div>
+      </div>
+      <span class="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-mono text-slate-500">
+        #<%= currentUser.id.slice(-8) %>
+      </span>
+    </div>
+
+    <dl class="divide-y divide-slate-100 text-sm">
+      <% if (isOrg && org) { %>
+        <div class="px-6 py-3.5 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4 items-center">
+          <dt class="text-xs font-medium text-slate-500">Organization name</dt>
+          <dd class="sm:col-span-2 font-medium text-slate-900 flex items-center gap-1.5">
+            <span><%= org.name %></span>
+            <% if (org.isBlueTickVerified) { %>
+              <%- include('../../superadmin/views/partials/blue-tick', { size: 'size-4' }) %>
+            <% } %>
+          </dd>
+        </div>
+        <div class="px-6 py-3.5 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4 items-center">
+          <dt class="text-xs font-medium text-slate-500">Institution type</dt>
+          <dd class="sm:col-span-2">
+            <span class="inline-flex rounded-md bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-700 ring-1 ring-inset ring-sky-600/15">
+              <%= org.type %>
+            </span>
+          </dd>
+        </div>
+        <div class="px-6 py-3.5 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4 items-center">
+          <dt class="text-xs font-medium text-slate-500">Contact person</dt>
+          <dd class="sm:col-span-2 text-slate-800"><%= org.contactPerson %></dd>
+        </div>
+        <div class="px-6 py-3.5 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4 items-center">
+          <dt class="text-xs font-medium text-slate-500">Official email</dt>
+          <dd class="sm:col-span-2 text-slate-800 break-all"><%= currentUser.email %></dd>
+        </div>
+      <% } else { %>
+        <div class="px-6 py-3.5 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4 items-center">
+          <dt class="text-xs font-medium text-slate-500">Full name</dt>
+          <dd class="sm:col-span-2 font-medium text-slate-900"><%= currentUser.fullName || 'Not provided' %></dd>
+        </div>
+        <div class="px-6 py-3.5 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4 items-center">
+          <dt class="text-xs font-medium text-slate-500">Email address</dt>
+          <dd class="sm:col-span-2 text-slate-800 break-all flex flex-wrap items-center gap-2">
+            <span><%= currentUser.email %></span>
+            <% if (currentUser.emailVerified) { %>
+              <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">Verified</span>
+            <% } %>
+          </dd>
+        </div>
+        <div class="px-6 py-3.5 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4 items-center">
+          <dt class="text-xs font-medium text-slate-500">Phone number</dt>
+          <dd class="sm:col-span-2 <%= currentUser.phone ? 'text-slate-800' : 'text-slate-400 italic' %>">
+            <%= currentUser.phone || 'Not provided' %>
+          </dd>
+        </div>
+      <% } %>
+      <div class="px-6 py-3.5 grid grid-cols-1 sm:grid-cols-3 gap-1 sm:gap-4 items-center">
+        <dt class="text-xs font-medium text-slate-500">Member since</dt>
+        <dd class="sm:col-span-2 text-slate-800">
+          <%= new Date(currentUser.createdAt).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) %>
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <!-- Security Health Checklist -->
+  <section class="xl:col-span-5 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-2xs flex flex-col justify-between">
+    <div>
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div>
+          <h2 class="text-sm font-semibold text-slate-900">Security Health</h2>
+          <p class="text-[11px] text-slate-500 mt-0.5">Live posture for this account.</p>
+        </div>
+        <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-800 tabular-nums">
+          <%= passedChecks %> / <%= securityChecks.length %>
+        </span>
+      </div>
+
+      <div class="h-2 w-full rounded-full bg-slate-100 overflow-hidden mb-5">
+        <div
+          class="h-full rounded-full transition-all duration-500 <%= healthPct === 100 ? 'bg-emerald-500' : healthPct >= 75 ? 'bg-indigo-500' : 'bg-amber-500' %>"
+          style="width: <%= healthPct %>%"
+        ></div>
+      </div>
+
+      <ul class="space-y-3">
+        <% securityChecks.forEach(function(chk) { %>
+          <li class="flex items-start gap-3">
+            <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full <%= chk.done ? 'bg-emerald-50 text-emerald-600 ring-1 ring-emerald-600/20' : 'bg-slate-100 text-slate-400' %>">
+              <i data-lucide="<%= chk.done ? 'check' : 'minus' %>" class="size-3"></i>
+            </span>
+            <div class="min-w-0">
+              <p class="text-xs font-semibold <%= chk.done ? 'text-slate-900' : 'text-slate-600' %>"><%= chk.title %></p>
+              <p class="text-[11px] text-slate-500"><%= chk.desc %></p>
+            </div>
+          </li>
+        <% }); %>
+      </ul>
+    </div>
+
+    <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between gap-2">
+      <span class="text-[11px] text-slate-500">HTTP-only JWT + CSRF protection</span>
+      <a href="/account/security" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 transition whitespace-nowrap">
+        Review &rarr;
+      </a>
+    </div>
+  </section>
+</div>
+
+<!-- Exam Modules Roadmap -->
+<section id="modules" class="scroll-mt-24">
+  <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 mb-4">
+    <div>
+      <h2 class="text-base font-semibold tracking-tight text-slate-900">
+        <%= isOrg ? 'Upcoming Organization Tools' : 'Upcoming Exam Modules' %>
+      </h2>
+      <p class="text-xs text-slate-500 mt-0.5">
+        Authentication &amp; role middleware are live — these modules plug directly into your verified workspace.
+      </p>
+    </div>
+    <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700 ring-1 ring-inset ring-emerald-600/20 self-start sm:self-auto">
+      <span class="size-1.5 rounded-full bg-emerald-500"></span>
+      <%= isOrg ? 'Exams & Syllabi Live' : 'Phase 1 Auth Active' %>
+    </span>
+  </div>
+
+  <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+    <% modules.forEach(function(mod) { %>
+      <% if (mod.live && mod.href) { %>
+        <a href="<%= mod.href %>" class="group rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs flex flex-col justify-between hover:border-indigo-300 hover:shadow-sm transition">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3.5">
+              <span class="flex size-10 items-center justify-center rounded-xl ring-1 ring-inset <%= mod.color %>">
+                <i data-lucide="<%= mod.icon %>" class="size-5"></i>
+              </span>
+              <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
+                Open &rarr;
+              </span>
+            </div>
+            <h3 class="text-sm font-semibold text-slate-900 group-hover:text-indigo-700 transition-colors"><%= mod.title %></h3>
+            <p class="mt-1 text-xs leading-relaxed text-slate-500"><%= mod.desc %></p>
+          </div>
+        </a>
+      <% } else { %>
+        <div class="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-3.5">
+              <span class="flex size-10 items-center justify-center rounded-xl ring-1 ring-inset <%= mod.color %>">
+                <i data-lucide="<%= mod.icon %>" class="size-5"></i>
+              </span>
+              <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                Soon
+              </span>
+            </div>
+            <h3 class="text-sm font-semibold text-slate-900"><%= mod.title %></h3>
+            <p class="mt-1 text-xs leading-relaxed text-slate-500"><%= mod.desc %></p>
+          </div>
+        </div>
+      <% } %>
+    <% }); %>
+  </div>
+</section>
+
+<%- include('../../../views/partials/app-end') %>

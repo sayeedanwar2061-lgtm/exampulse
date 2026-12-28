@@ -1,0 +1,62 @@
+      </div>
+    </div>
+
+    <!-- Minimal mobile footer -->
+    <footer class="px-6 py-4 text-center text-[11px] text-slate-400 lg:hidden">
+      &copy; <%= currentYear %> <%= appName %> &middot; Secure Identity Portal
+    </footer>
+  </main>
+</div>
+
+<%# Development-only mock Google modal (completely omitted in production or when real OAuth is configured) %>
+<% if (devGoogleMock) { %>
+  <div id="dev-google-modal" class="hidden fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-xs" role="dialog" aria-modal="true" aria-labelledby="dev-google-title">
+    <div class="flex min-h-full items-center justify-center p-4" data-dev-google-backdrop>
+      <div class="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl border border-slate-200 animate-fade-up">
+      <div class="flex items-start justify-between gap-3 mb-4">
+        <div class="flex items-center gap-2.5">
+          <span class="flex size-9 items-center justify-center rounded-xl bg-amber-50 border border-amber-200 text-amber-700">
+            <i data-lucide="flask-conical" class="size-4"></i>
+          </span>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 id="dev-google-title" class="text-sm font-semibold text-slate-900">Dev Google Simulator</h3>
+              <span id="dev-google-type-badge" class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-700">Individual</span>
+            </div>
+            <p class="text-[11px] text-slate-500">Shown only when OAuth keys are unset in dev</p>
+          </div>
+        </div>
+        <button type="button" data-dev-google-close class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <i data-lucide="x" class="size-4"></i>
+        </button>
+      </div>
+
+      <form id="dev-google-form" class="space-y-3.5" novalidate>
+        <input type="hidden" id="dev-google-account-type" name="accountType" value="user" />
+        <div>
+          <label for="dev-google-name" class="block text-xs font-medium text-slate-700 mb-1">Google Full Name</label>
+          <input id="dev-google-name" name="fullName" type="text" required value="Jordan Taylor" class="block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-900/5" />
+        </div>
+        <div>
+          <label for="dev-google-email" class="block text-xs font-medium text-slate-700 mb-1">Google Email Address</label>
+          <input id="dev-google-email" name="email" type="email" required value="jordan.taylor@gmail.com" class="block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900 focus:border-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-900/5" />
+        </div>
+        <p class="text-[11px] leading-relaxed text-slate-500 bg-slate-50 rounded-lg p-2.5 border border-slate-100" id="dev-google-hint">
+          New emails continue to the <strong>Complete Account &amp; Set Password</strong> step. Existing matching accounts sign in &amp; link automatically.
+        </p>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" data-dev-google-close class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50">
+            Cancel
+          </button>
+          <button type="submit" class="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-60">
+            <span data-btn-label>Continue as Google user</span>
+            <span data-btn-spinner class="hidden animate-spin size-3.5 border-2 border-current border-t-transparent rounded-full"></span>
+          </button>
+        </div>
+      </form>
+      </div>
+    </div>
+  </div>
+<% } %>
+
+<%- include('../../../../views/partials/scripts') %>

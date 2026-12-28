@@ -1,0 +1,80 @@
+<%- include('./partials/layout-start', { title: 'Security & Password', activeAdminNav: 'security' }) %>
+
+<div class="mb-6">
+  <h2 class="text-2xl font-semibold tracking-tight text-slate-900">Security &amp; Password</h2>
+  <p class="mt-1 text-sm text-slate-500">Changing your Super Admin password requires email OTP verification first.</p>
+</div>
+
+<div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+  <!-- Change Password via Email OTP -->
+  <section class="lg:col-span-2 rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs self-start">
+    <div class="mb-5">
+      <h3 class="text-sm font-semibold text-slate-900">Change password with OTP</h3>
+      <p class="text-xs text-slate-500 mt-0.5">We'll send a one-time code to <strong><%= currentAdmin.email %></strong>.</p>
+    </div>
+
+    <div id="chpw-step-1">
+      <button type="button" id="chpw-send-otp-btn" class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 transition disabled:opacity-60">
+        <i data-lucide="mail" class="size-4" data-btn-icon></i>
+        <span data-btn-label>Send OTP to my email</span>
+        <span data-btn-spinner class="hidden animate-spin size-4 border-2 border-current border-t-transparent rounded-full"></span>
+      </button>
+    </div>
+
+    <div id="chpw-step-2" class="hidden">
+      <%- include('../../user_org_auth/views/partials/otp-panel', { id: 'admin-chpw-otp-widget' }) %>
+    </div>
+
+    <div id="chpw-step-3" class="hidden">
+      <form id="admin-chpw-form" class="space-y-4" novalidate>
+        <%- include('../../user_org_auth/views/partials/password-field', { id: 'sa-new-pw', name: 'password', label: 'New password', placeholder: 'Strong new password', autocomplete: 'new-password', strength: true }) %>
+        <%- include('../../user_org_auth/views/partials/password-field', { id: 'sa-confirm-pw', name: 'confirmPassword', label: 'Confirm new password', placeholder: 'Re-enter new password', autocomplete: 'new-password' }) %>
+        <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2.5 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-60">
+          <span data-btn-label>Save new password</span>
+          <span data-btn-spinner class="hidden animate-spin size-4 border-2 border-current border-t-transparent rounded-full"></span>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- Active Admin Sessions -->
+  <section class="lg:col-span-3 rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs self-start">
+    <div class="px-6 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h3 class="text-sm font-semibold text-slate-900">Active Super Admin Sessions</h3>
+        <p class="text-xs text-slate-500 mt-0.5">Isolated rotating admin sessions (`ep_sa_access` / `ep_sa_refresh`).</p>
+      </div>
+      <% if (sessions.length > 1) { %>
+        <button type="button" id="admin-revoke-others-btn" class="rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-100">
+          Sign out others
+        </button>
+      <% } %>
+    </div>
+
+    <ul class="divide-y divide-slate-100">
+      <% sessions.forEach(function(sess) { %>
+        <li class="px-6 py-4 flex items-center justify-between gap-4" data-admin-session-row="<%= sess.id %>">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <p class="text-sm font-medium text-slate-900 truncate"><%= sess.device.label %></p>
+              <% if (sess.isCurrent) { %>
+                <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">This device</span>
+              <% } %>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">IP: <span class="font-mono"><%= sess.ip %></span> &middot; Active <%= new Date(sess.lastActiveAt).toLocaleString() %></p>
+          </div>
+          <button
+            type="button"
+            data-revoke-admin-session="<%= sess.id %>"
+            data-is-current="<%= sess.isCurrent ? 'true' : 'false' %>"
+            class="shrink-0 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-rose-50 hover:text-rose-700"
+          >
+            <%= sess.isCurrent ? 'Sign out' : 'Revoke' %>
+          </button>
+        </li>
+      <% }); %>
+    </ul>
+  </section>
+</div>
+
+<%- include('./partials/layout-end', { pageScripts: ['/js/user_org_auth/otp-input.js', '/js/superadmin/admin-security.js'] }) %>

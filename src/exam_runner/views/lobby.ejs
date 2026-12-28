@@ -1,0 +1,171 @@
+<%- include('../../../views/partials/app-start') %>
+
+<div
+  id="ex-lobby-root"
+  data-initial="<%= JSON.stringify(lobbyData || {}) %>"
+  class="space-y-6"
+>
+  <!-- Heading -->
+  <div class="flex items-center gap-2.5 sm:gap-3">
+    <span class="flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-600/15">
+      <i data-lucide="compass" class="size-4 sm:size-5"></i>
+    </span>
+    <h1 class="text-lg sm:text-2xl font-bold tracking-tight text-slate-900">Explore Exams</h1>
+  </div>
+
+  <!-- KPI Strip (compact 4-col row on mobile) -->
+  <div class="grid grid-cols-4 gap-2 sm:gap-3.5">
+    <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">Total</p>
+        <p id="ex-kpi-total" class="mt-0.5 sm:mt-1 text-lg sm:text-2xl font-bold text-slate-900 tabular-nums"><%= lobbyData.stats?.totalAvailable || 0 %></p>
+      </div>
+      <span class="hidden sm:flex size-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
+        <i data-lucide="layers" class="size-5"></i>
+      </span>
+    </div>
+    <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">Live</p>
+        <p id="ex-kpi-live" class="mt-0.5 sm:mt-1 text-lg sm:text-2xl font-bold text-emerald-600 tabular-nums"><%= lobbyData.stats?.liveCount || 0 %></p>
+      </div>
+      <span class="hidden sm:flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+        <i data-lucide="radio" class="size-5"></i>
+      </span>
+    </div>
+    <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">Upcoming</p>
+        <p id="ex-kpi-upcoming" class="mt-0.5 sm:mt-1 text-lg sm:text-2xl font-bold text-indigo-600 tabular-nums"><%= lobbyData.stats?.upcomingCount || 0 %></p>
+      </div>
+      <span class="hidden sm:flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+        <i data-lucide="calendar-clock" class="size-5"></i>
+      </span>
+    </div>
+    <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">Active</p>
+        <p id="ex-kpi-progress" class="mt-0.5 sm:mt-1 text-lg sm:text-2xl font-bold text-amber-600 tabular-nums"><%= lobbyData.stats?.inProgressCount || 0 %></p>
+      </div>
+      <span class="hidden sm:flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
+        <i data-lucide="timer" class="size-5"></i>
+      </span>
+    </div>
+  </div>
+
+  <!-- Filter & Sort Toolbar -->
+  <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs">
+    <div class="grid grid-cols-2 lg:grid-cols-6 gap-2 sm:gap-2.5">
+      <div class="col-span-2 relative">
+        <i data-lucide="search" class="size-3.5 sm:size-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+        <input
+          type="search"
+          id="ex-lobby-search"
+          placeholder="Search exam title, topic, or tag..."
+          class="w-full rounded-xl border-slate-200 bg-slate-50/50 pl-8 sm:pl-9 pr-3 py-1.5 sm:py-2 text-xs text-slate-800 focus:bg-white"
+        />
+      </div>
+
+      <select id="ex-lobby-avail" class="rounded-xl border-slate-200 bg-slate-50/50 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs text-slate-700">
+        <option value="all">All Windows</option>
+        <option value="live">Live Now</option>
+        <option value="upcoming">Upcoming</option>
+        <option value="closed">Closed</option>
+      </select>
+
+      <select id="ex-lobby-type" class="rounded-xl border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-700">
+        <option value="all">All Exam Types</option>
+        <option value="scheduled">Scheduled Exam</option>
+        <option value="mock">Mock Test</option>
+        <option value="practice">Practice Test</option>
+      </select>
+
+      <select id="ex-lobby-access" class="rounded-xl border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-700">
+        <option value="all">All Access</option>
+        <option value="public">Public</option>
+        <option value="org_candidates">Organization</option>
+        <option value="access_code">Access Code</option>
+      </select>
+
+      <div class="col-span-2 lg:col-span-1 flex items-center gap-2">
+        <select id="ex-lobby-sort" class="flex-1 rounded-xl border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-700">
+          <option value="live_first">Sort: Live First</option>
+          <option value="newest">Sort: Newest</option>
+          <option value="ending_soon">Sort: Ending Soon</option>
+          <option value="duration_asc">Sort: Shortest</option>
+          <option value="marks_desc">Sort: Highest Marks</option>
+        </select>
+        <button
+          type="button"
+          id="ex-lobby-reset"
+          class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+          title="Reset filters"
+        >
+          Reset
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Exams Grid -->
+  <div id="ex-lobby-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5"></div>
+
+  <!-- Pagination Footer -->
+  <div class="rounded-2xl border border-slate-200/80 bg-white px-4 sm:px-5 py-3 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-600">
+    <span id="ex-lobby-page-info">Showing 0 exams</span>
+    <div class="flex items-center gap-2">
+      <button type="button" id="ex-lobby-prev" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold hover:bg-slate-50 disabled:opacity-40" disabled>
+        ← Previous
+      </button>
+      <button type="button" id="ex-lobby-next" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold hover:bg-slate-50 disabled:opacity-40" disabled>
+        Next →
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Pre-Exam Instructions & Start Modal -->
+<div id="ex-preview-modal" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
+  <div class="fixed inset-0 bg-slate-950/55 backdrop-blur-[2px]" data-close-preview></div>
+  <div class="relative min-h-screen flex items-center justify-center p-4">
+    <div class="relative w-full max-w-2xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <div>
+          <h3 id="epv-title" class="text-base font-bold text-slate-900">Exam Instructions</h3>
+          <p id="epv-org" class="text-xs text-slate-500"></p>
+        </div>
+        <button type="button" data-close-preview class="rounded-lg p-1.5 text-slate-400 hover:text-slate-700">
+          <i data-lucide="x" class="size-5"></i>
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 max-h-[72vh] overflow-y-auto text-xs">
+        <div id="epv-countdown-wrap" class="hidden rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 text-center space-y-1">
+          <p id="epv-countdown-label" class="text-[11px] font-semibold uppercase tracking-wider text-indigo-600">Exam Opens In</p>
+          <p id="epv-countdown-timer" class="text-2xl font-bold text-slate-900 tabular-nums font-mono">00:00:00</p>
+        </div>
+        <div id="epv-stats" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center"></div>
+        <div id="epv-rules" class="rounded-xl bg-slate-50 border border-slate-200 p-3.5 space-y-1.5 text-slate-700"></div>
+        <div id="epv-instructions-wrap" class="hidden space-y-1">
+          <p class="font-bold text-slate-900">Instructions</p>
+          <p id="epv-instructions" class="text-slate-600 whitespace-pre-line"></p>
+        </div>
+        <div id="epv-code-wrap" class="hidden">
+          <label class="block font-semibold text-slate-700 mb-1">Enter Exam Access Code</label>
+          <input type="text" id="epv-access-code" placeholder="Access code..." class="w-full rounded-xl border-slate-200 text-xs" />
+        </div>
+      </div>
+
+      <div class="px-6 py-4 border-t border-slate-100 bg-slate-50/70 flex items-center justify-end gap-2.5">
+        <button type="button" data-close-preview class="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700">Cancel</button>
+        <button type="button" id="epv-start-btn" class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-5 py-2 text-xs font-semibold text-white hover:bg-slate-800">
+          <i data-lucide="play" class="size-3.5"></i> Launch Full-Screen Exam
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../../../views/partials/app-end', {
+  pageScripts: ['/js/exam_runner/exam-lobby.js']
+}) %>

@@ -1,0 +1,306 @@
+<%- include('./head') %>
+<%
+  const isOrg = currentUser.accountType === 'organization';
+  const org = currentUser.organization || null;
+  const approval = isOrg && org ? (org.approvalStatus || 'pending') : null;
+  const navSessionsCount = typeof sessionsCount !== 'undefined'
+    ? sessionsCount
+    : (typeof sessions !== 'undefined' && Array.isArray(sessions) ? sessions.length : null);
+  const upcomingItems = isOrg
+    ? []
+    : [
+        { icon: 'sliders-horizontal', label: 'Custom Mock' },
+      ];
+%>
+
+<div class="min-h-screen bg-slate-50/80 flex">
+  <!-- Desktop Fixed Left Sidebar (lg+) -->
+  <aside class="hidden lg:flex lg:flex-col lg:w-64 lg:fixed lg:inset-y-0 z-30 bg-white border-r border-slate-200/80">
+    <!-- Brand -->
+    <div class="h-16 px-5 flex items-center justify-between border-b border-slate-100 shrink-0">
+      <%- include('./brand', { dark: false }) %>
+    </div>
+
+    <!-- Workspace Pill -->
+    <div class="px-4 pt-4 pb-2">
+      <div class="flex items-center gap-2 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3 py-2">
+        <span class="flex size-7 shrink-0 items-center justify-center rounded-lg <%= isOrg ? 'bg-sky-100 text-sky-700' : 'bg-indigo-100 text-indigo-700' %>">
+          <i data-lucide="<%= isOrg ? 'building-2' : 'user' %>" class="size-3.5"></i>
+        </span>
+        <div class="min-w-0 leading-tight">
+          <p class="text-[11px] font-semibold text-slate-900 truncate"><%= isOrg ? 'Organization' : 'Individual' %></p>
+          <p class="text-[10px] text-slate-500 truncate">
+            <% if (isOrg && approval === 'approved' && org.isBlueTickVerified) { %>
+              Verified workspace
+            <% } else if (isOrg && approval === 'pending') { %>
+              Approval pending
+            <% } else if (isOrg && approval === 'rejected') { %>
+              Review required
+            <% } else { %>
+              Candidate workspace
+            <% } %>
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="flex-1 overflow-y-auto px-3 py-3 space-y-6" aria-label="Portal sidebar navigation">
+      <div>
+        <p class="px-3 pb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Workspace</p>
+        <div class="space-y-1">
+          <a
+            href="/dashboard"
+            data-side-nav="dashboard"
+            class="group flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all <%= activeNav === 'dashboard' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' %>"
+          >
+            <i data-lucide="layout-dashboard" class="size-4 shrink-0 <%= activeNav === 'dashboard' ? 'text-indigo-300' : 'text-slate-400 group-hover:text-slate-700' %>"></i>
+            <span>Overview</span>
+          </a>
+
+          <% if (isOrg) { %>
+            <a
+              href="/org/syllabi"
+              data-side-nav="org-syllabi"
+              class="group flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all <%= activeNav === 'org-syllabi' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' %>"
+            >
+              <i data-lucide="book-open" class="size-4 shrink-0 <%= activeNav === 'org-syllabi' ? 'text-indigo-300' : 'text-slate-400 group-hover:text-slate-700' %>"></i>
+              <span>Syllabi</span>
+            </a>
+
+            <a
+              href="/org/questions"
+              data-side-nav="org-questions"
+              class="group flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all <%= activeNav === 'org-questions' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' %>"
+            >
+              <i data-lucide="database" class="size-4 shrink-0 <%= activeNav === 'org-questions' ? 'text-indigo-300' : 'text-slate-400 group-hover:text-slate-700' %>"></i>
+              <span>Question Bank</span>
+            </a>
+
+            <a
+              href="/org/exams"
+              data-side-nav="org-exams"
+              class="group flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all <%= activeNav === 'org-exams' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' %>"
+            >
+              <i data-lucide="file-plus-2" class="size-4 shrink-0 <%= activeNav === 'org-exams' ? 'text-indigo-300' : 'text-slate-400 group-hover:text-slate-700' %>"></i>
+              <span>Exams</span>
+            </a>
+          <% } else { %>
+            <a
+              href="/exams"
+              data-side-nav="exams"
+              class="group flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all <%= activeNav === 'exams' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' %>"
+            >
+              <i data-lucide="compass" class="size-4 shrink-0 <%= activeNav === 'exams' ? 'text-indigo-300' : 'text-slate-400 group-hover:text-slate-700' %>"></i>
+              <span>Explore Exams</span>
+            </a>
+
+            <a
+              href="/exams/results"
+              data-side-nav="results"
+              class="group flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all <%= activeNav === 'results' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' %>"
+            >
+              <i data-lucide="award" class="size-4 shrink-0 <%= activeNav === 'results' ? 'text-indigo-300' : 'text-slate-400 group-hover:text-slate-700' %>"></i>
+              <span>My Results</span>
+            </a>
+
+            <a
+              href="/mistakes"
+              data-side-nav="mistakes"
+              class="group flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all <%= activeNav === 'mistakes' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' %>"
+            >
+              <i data-lucide="bar-chart-3" class="size-4 shrink-0 <%= activeNav === 'mistakes' ? 'text-indigo-300' : 'text-slate-400 group-hover:text-slate-700' %>"></i>
+              <span>Mistakes Analyser</span>
+            </a>
+
+            <a
+              href="/dashboard#profile"
+              data-side-nav="profile"
+              class="group flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all"
+            >
+              <i data-lucide="id-card" class="size-4 shrink-0 text-slate-400 group-hover:text-slate-700"></i>
+              <span>Profile</span>
+            </a>
+
+            <a
+              href="/dashboard#modules"
+              data-side-nav="modules"
+              class="group flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all"
+            >
+              <i data-lucide="layers" class="size-4 shrink-0 text-slate-400 group-hover:text-slate-700"></i>
+              <span>Exam Modules</span>
+            </a>
+          <% } %>
+        </div>
+      </div>
+
+      <div>
+        <p class="px-3 pb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Account</p>
+        <div class="space-y-1">
+          <a
+            href="/account/security"
+            data-side-nav="security"
+            class="group flex items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all <%= activeNav === 'security' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' %>"
+          >
+            <span class="flex items-center gap-2.5 min-w-0">
+              <i data-lucide="shield-check" class="size-4 shrink-0 <%= activeNav === 'security' ? 'text-emerald-300' : 'text-slate-400 group-hover:text-slate-700' %>"></i>
+              <span class="truncate">Security &amp; Sessions</span>
+            </span>
+            <% if (navSessionsCount !== null) { %>
+              <span class="rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums <%= activeNav === 'security' ? 'bg-white/15 text-white' : 'bg-slate-100 text-slate-600' %>">
+                <%= navSessionsCount %>
+              </span>
+            <% } %>
+          </a>
+        </div>
+      </div>
+
+      <div>
+        <p class="px-3 pb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Upcoming</p>
+        <ul class="space-y-0.5">
+          <% upcomingItems.forEach(function(item) { %>
+            <li class="flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-[13px] font-medium text-slate-400 select-none cursor-default">
+              <span class="flex items-center gap-2.5 min-w-0">
+                <i data-lucide="<%= item.icon %>" class="size-4 shrink-0 text-slate-300"></i>
+                <span class="truncate"><%= item.label %></span>
+              </span>
+              <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wide text-slate-500">Soon</span>
+            </li>
+          <% }); %>
+        </ul>
+      </div>
+    </nav>
+
+    <!-- Sidebar User Footer -->
+    <div class="p-3 border-t border-slate-100 shrink-0">
+      <div class="rounded-xl border border-slate-200/80 bg-slate-50/70 p-2.5">
+        <div class="flex items-center gap-2.5 mb-2.5">
+          <% if (currentUser.avatarUrl) { %>
+            <img src="<%= currentUser.avatarUrl %>" alt="" class="size-9 rounded-full object-cover ring-1 ring-slate-200 shrink-0" referrerpolicy="no-referrer" />
+          <% } else { %>
+            <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-900 text-xs font-semibold text-white">
+              <%= currentUser.initials %>
+            </span>
+          <% } %>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1">
+              <p class="text-xs font-semibold text-slate-900 truncate"><%= currentUser.displayName %></p>
+              <% if (isOrg && org && org.isBlueTickVerified) { %>
+                <%- include('../../src/superadmin/views/partials/blue-tick', { size: 'size-3.5' }) %>
+              <% } %>
+            </div>
+            <p class="text-[11px] text-slate-500 truncate"><%= currentUser.email %></p>
+          </div>
+        </div>
+
+        <form method="POST" action="/logout">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <button
+            type="submit"
+            class="w-full inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 transition"
+          >
+            <i data-lucide="log-out" class="size-3.5"></i>
+            Sign out
+          </button>
+        </form>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Shell -->
+  <div class="flex-1 flex flex-col min-w-0 lg:pl-64">
+    <!-- Top Header Bar -->
+    <header class="sticky top-0 z-20 h-16 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
+      <div class="h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
+        <!-- Mobile Brand / Desktop Breadcrumb -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="lg:hidden shrink-0">
+            <%- include('./brand', { dark: false }) %>
+          </div>
+
+          <div class="hidden lg:flex items-center gap-2 text-sm min-w-0">
+            <span class="text-slate-400 font-medium">Workspace</span>
+            <i data-lucide="chevron-right" class="size-3.5 text-slate-300 shrink-0"></i>
+            <span class="font-semibold text-slate-900 truncate"><%= typeof title !== 'undefined' ? title : 'Overview' %></span>
+          </div>
+        </div>
+
+        <!-- Right Controls -->
+        <div class="flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <%- include('./env-banner') %>
+
+          <% if (currentUser.isDemo) { %>
+            <span class="hidden sm:inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-800 ring-1 ring-inset ring-amber-600/20">
+              Demo
+            </span>
+          <% } %>
+
+          <!-- Preline UI Account Dropdown -->
+          <div class="hs-dropdown [--placement:bottom-right] relative inline-flex">
+            <button
+              id="account-menu-btn"
+              type="button"
+              class="hs-dropdown-toggle inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white p-1 sm:pl-1.5 sm:pr-3 text-left shadow-2xs hover:bg-slate-50 focus:outline-none focus:ring-4 focus:ring-slate-900/5 transition"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-label="Account menu"
+            >
+              <% if (currentUser.avatarUrl) { %>
+                <img src="<%= currentUser.avatarUrl %>" alt="" class="size-7 rounded-full object-cover" referrerpolicy="no-referrer" />
+              <% } else { %>
+                <span class="flex size-7 items-center justify-center rounded-full bg-slate-900 text-[11px] font-semibold text-white">
+                  <%= currentUser.initials %>
+                </span>
+              <% } %>
+              <span class="hidden sm:block max-w-[130px] truncate text-xs font-medium text-slate-800">
+                <%= currentUser.displayName %>
+              </span>
+              <i data-lucide="chevron-down" class="hidden sm:block size-3.5 text-slate-400 hs-dropdown-open:rotate-180 transition-transform"></i>
+            </button>
+
+            <div
+              class="hs-dropdown-menu transition-[opacity,margin] duration-150 hs-dropdown-open:opacity-100 opacity-0 hidden min-w-60 bg-white shadow-xl shadow-slate-900/10 rounded-xl p-1.5 mt-2 border border-slate-200 z-40"
+              role="menu"
+              aria-labelledby="account-menu-btn"
+            >
+              <div class="px-3 py-2.5 border-b border-slate-100 mb-1">
+                <div class="flex items-center gap-1.5">
+                  <p class="text-sm font-semibold text-slate-900 truncate"><%= currentUser.displayName %></p>
+                  <% if (isOrg && org && org.isBlueTickVerified) { %>
+                    <%- include('../../src/superadmin/views/partials/blue-tick', { size: 'size-3.5' }) %>
+                  <% } %>
+                </div>
+                <p class="text-xs text-slate-500 truncate mt-0.5"><%= currentUser.email %></p>
+                <span class="mt-2 inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide <%= isOrg ? 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-600/15' : 'bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-600/15' %>">
+                  <%= isOrg ? 'Organization' : 'Individual User' %>
+                </span>
+              </div>
+
+              <a href="/dashboard" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 transition">
+                <i data-lucide="layout-dashboard" class="size-4 text-slate-400"></i>
+                Overview
+              </a>
+              <a href="/account/security" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 transition">
+                <i data-lucide="shield-check" class="size-4 text-slate-400"></i>
+                Security &amp; Sessions
+              </a>
+
+              <div class="my-1 h-px bg-slate-100"></div>
+
+              <form method="POST" action="/logout">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <button
+                  type="submit"
+                  class="w-full flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-rose-600 hover:bg-rose-50 transition"
+                >
+                  <i data-lucide="log-out" class="size-4"></i>
+                  Sign out
+                </button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">

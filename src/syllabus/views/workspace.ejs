@@ -1,0 +1,381 @@
+<%- include('../../../views/partials/app-start', { title: 'Exams & Syllabuses', activeNav: 'org-exams' }) %>
+
+<%
+  const safeWorkspaceJson = JSON.stringify(workspace).replace(/</g, '\\u003c');
+%>
+<script type="application/json" id="org-workspace-data"><%- safeWorkspaceJson %></script>
+
+<div id="org-workspace-root" data-initial-modal="<%= openModal || '' %>" class="space-y-5">
+  <!-- Clean Header Row -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+    <div class="min-w-0">
+      <h1 class="text-xl sm:text-2xl font-semibold tracking-tight text-slate-900">Exams &amp; Syllabuses</h1>
+      <p class="mt-0.5 text-xs sm:text-sm text-slate-500">
+        Manage your syllabuses, import templates, or request new exams.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button
+        type="button"
+        data-open-modal="requests"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
+      >
+        <i data-lucide="inbox" class="size-3.5 text-slate-400"></i>
+        <span>Requests</span>
+        <span id="header-requests-count" class="hidden rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 tabular-nums">0</span>
+      </button>
+
+      <button
+        type="button"
+        data-open-modal="import"
+        class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition"
+      >
+        <i data-lucide="plus" class="size-3.5"></i>
+        <span>Add Exam</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Calm Horizontal Exam Switcher Row -->
+  <div class="overflow-x-auto pb-1 -mx-1 px-1">
+    <div id="exam-cards-row" class="flex items-stretch gap-2.5 min-w-max"></div>
+  </div>
+
+  <!-- Main Unified Syllabus Tree Card -->
+  <section id="workspace-editor-card" class="hidden rounded-2xl border border-slate-200/80 bg-white overflow-hidden shadow-2xs">
+    <!-- Editor Header -->
+    <div class="px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="min-w-0">
+        <div class="flex flex-wrap items-center gap-2">
+          <h2 class="text-base sm:text-lg font-semibold tracking-tight text-slate-900 truncate" data-syllabus-title-display></h2>
+          <span id="active-syl-status" class="rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ring-1 ring-inset"></span>
+          <span class="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 tabular-nums" data-stat-version>v1</span>
+          <span data-badge-customized class="hidden rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700">Customized</span>
+        </div>
+
+        <p class="mt-1 text-xs text-slate-500 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+          <span class="tabular-nums"><strong class="font-medium text-slate-700" data-stat-nodes>0</strong> nodes</span>
+          <span class="text-slate-300">&middot;</span>
+          <span class="tabular-nums"><strong class="font-medium text-slate-700" data-stat-roots>0</strong> root items</span>
+          <span class="text-slate-300">&middot;</span>
+          <span class="tabular-nums">depth <strong class="font-medium text-slate-700" data-stat-depth>0</strong></span>
+        </p>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          type="button"
+          data-edit-syllabus-meta
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition"
+        >
+          <i data-lucide="settings-2" class="size-3.5 text-slate-400"></i>
+          Details
+        </button>
+
+        <button
+          type="button"
+          id="btn-active-syl-status"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition"
+          title="Change syllabus status"
+        >
+          <i data-lucide="sliders" class="size-3.5 text-slate-400"></i>
+          Status
+        </button>
+
+        <button
+          type="button"
+          id="btn-active-syl-delete"
+          class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white size-8 text-slate-400 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 transition"
+          title="Delete syllabus"
+          aria-label="Delete syllabus"
+        >
+          <i data-lucide="trash-2" class="size-3.5"></i>
+        </button>
+      </div>
+    </div>
+
+    <!-- Non-destructive Template Update Notice (only when newer version exists) -->
+    <div id="template-update-banner" class="hidden mx-5 mt-4 rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 py-2.5 text-xs text-amber-900"></div>
+
+    <!-- Tree Toolbar & Dynamic Tree -->
+    <div id="syllabus-tree-app" data-is-global="false" class="p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <div class="relative flex-1 max-w-sm">
+          <i data-lucide="search" class="size-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input
+            type="text"
+            data-tree-search
+            placeholder="Search syllabus..."
+            class="block w-full rounded-lg border border-slate-200 bg-slate-50/70 pl-8 pr-3 py-1.5 text-xs text-slate-900 focus:bg-white transition"
+          />
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+          <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-[11px]">
+            <button type="button" data-expand-all class="rounded-md px-2.5 py-1 font-medium text-slate-600 hover:bg-white hover:text-slate-900 transition">Expand</button>
+            <button type="button" data-collapse-all class="rounded-md px-2.5 py-1 font-medium text-slate-600 hover:bg-white hover:text-slate-900 transition">Collapse</button>
+          </div>
+          <button type="button" data-add-root-node class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 transition">
+            <i data-lucide="plus" class="size-3.5"></i>
+            Add Root
+          </button>
+        </div>
+      </div>
+
+      <div data-tree-container class="min-h-[200px]"></div>
+
+      <p class="text-[11px] text-slate-400 pt-1" data-syllabus-desc-display></p>
+    </div>
+  </section>
+
+  <!-- Clean Empty State (0 Syllabuses) -->
+  <section id="workspace-empty-state" class="hidden rounded-2xl border border-dashed border-slate-300 bg-white py-14 px-6 text-center">
+    <span class="mx-auto flex size-11 items-center justify-center rounded-xl bg-slate-100 text-slate-500 mb-3">
+      <i data-lucide="git-fork" class="size-5"></i>
+    </span>
+    <h2 class="text-sm font-semibold text-slate-900">No syllabuses added yet</h2>
+    <p class="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
+      Add an exam to import a starter template, create a custom syllabus, or request a new exam.
+    </p>
+    <button type="button" data-open-modal="import" class="mt-4 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition">
+      <i data-lucide="plus" class="size-3.5"></i>
+      Add Exam
+    </button>
+  </section>
+
+  <!-- Quiet Inline Recent Requests Footer Strip (never overlaps tree!) -->
+  <div id="recent-requests-strip" class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 rounded-xl border border-slate-200/70 bg-white px-4 py-2.5 text-xs">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="size-1.5 rounded-full bg-slate-300 shrink-0" id="recent-requests-dot"></span>
+      <span id="recent-requests-summary" class="text-slate-600 truncate">No exam requests submitted yet.</span>
+    </div>
+    <button
+      type="button"
+      data-open-modal="requests"
+      class="self-start sm:self-auto shrink-0 font-medium text-indigo-600 hover:text-indigo-800 transition"
+    >
+      View requests &rarr;
+    </button>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL 1: IMPORT EXAM TEMPLATE (Also opened by "+ Add Exam")               -->
+<!-- ========================================================================= -->
+<div id="modal-import-exam" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="modal-imp-title">
+  <div class="fixed inset-0 bg-slate-950/40 backdrop-blur-[2px]" data-close-modal="import"></div>
+  <div class="flex min-h-full items-center justify-center p-4">
+    <div class="relative w-full max-w-xl rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden animate-fade-up">
+      <!-- Header -->
+      <div class="px-5 pt-5 pb-3.5 flex items-start justify-between gap-3">
+        <div>
+          <h2 id="modal-imp-title" class="text-base font-semibold tracking-tight text-slate-900">Import Exam Template</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Pick an approved exam to clone an editable copy into your workspace.</p>
+        </div>
+        <button type="button" data-close-modal="import" aria-label="Close modal" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 transition">
+          <i data-lucide="x" class="size-4"></i>
+        </button>
+      </div>
+
+      <!-- Search -->
+      <div class="px-5 pb-3">
+        <div class="relative">
+          <i data-lucide="search" class="size-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="import-search-input" type="text" placeholder="Search exams..." class="block w-full rounded-lg border border-slate-200 bg-slate-50/70 pl-8 pr-3 py-2 text-xs text-slate-900 focus:bg-white transition" />
+        </div>
+      </div>
+
+      <!-- Calm List -->
+      <div id="import-exams-list" class="px-5 pb-4 max-h-[340px] overflow-y-auto divide-y divide-slate-100"></div>
+
+      <!-- Clean Footer Options -->
+      <div class="px-5 py-3.5 bg-slate-50/90 border-t border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+        <span class="text-xs text-slate-500">Other options</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-switch-modal="custom" class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 transition">
+            <i data-lucide="plus" class="size-3.5 text-slate-400"></i>
+            Custom Syllabus
+          </button>
+          <button type="button" data-switch-modal="request" class="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100 transition">
+            <i data-lucide="sparkles" class="size-3.5"></i>
+            Request New Exam
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL 2: REQUEST NEW EXAM                                                 -->
+<!-- ========================================================================= -->
+<div id="modal-request-exam" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="modal-req-title">
+  <div class="fixed inset-0 bg-slate-950/40 backdrop-blur-[2px]" data-close-modal="request"></div>
+  <div class="flex min-h-full items-center justify-center p-4">
+    <div class="relative w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 animate-fade-up">
+      <div class="flex items-start justify-between gap-4 mb-5">
+        <div>
+          <h2 id="modal-req-title" class="text-base font-semibold tracking-tight text-slate-900">Request New Exam</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Newly requested exams require Super Admin approval before becoming available.</p>
+        </div>
+        <button type="button" data-close-modal="request" aria-label="Close modal" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 transition">
+          <i data-lucide="x" class="size-4"></i>
+        </button>
+      </div>
+
+      <form id="ws-request-form" class="space-y-3.5" novalidate>
+        <div>
+          <label for="ws-req-name" class="block text-xs font-medium text-slate-700 mb-1">Exam Name <span class="text-rose-500">*</span></label>
+          <input id="ws-req-name" name="requestedName" type="text" required maxlength="120" placeholder="e.g. BITSAT, WBJEE, COMEDK" class="block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" />
+          <p data-error-for="requestedName" class="hidden mt-1 text-xs text-rose-600"></p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="ws-req-code" class="block text-xs font-medium text-slate-700 mb-1">Short code <span class="text-rose-500">*</span></label>
+            <input id="ws-req-code" name="code" type="text" required maxlength="30" placeholder="BITSAT" class="block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-mono uppercase text-slate-900" />
+            <p data-error-for="code" class="hidden mt-1 text-xs text-rose-600"></p>
+          </div>
+          <div>
+            <label for="ws-req-category" class="block text-xs font-medium text-slate-700 mb-1">Category <span class="text-rose-500">*</span></label>
+            <input id="ws-req-category" name="category" type="text" required list="exam-category-suggestions" maxlength="80" placeholder="Engineering, UG" class="block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" />
+            <datalist id="exam-category-suggestions">
+              <option value="Engineering, UG"></option>
+              <option value="Medical Entrance"></option>
+              <option value="University Entrance"></option>
+              <option value="IT Certification"></option>
+              <option value="School / Board"></option>
+              <option value="Postgraduate Entrance"></option>
+            </datalist>
+            <p data-error-for="category" class="hidden mt-1 text-xs text-rose-600"></p>
+          </div>
+        </div>
+
+        <div>
+          <label for="ws-req-desc" class="block text-xs font-medium text-slate-700 mb-1">Overview / Scope <span class="text-rose-500">*</span></label>
+          <textarea id="ws-req-desc" name="description" rows="2" required maxlength="1000" placeholder="Brief summary of the exam and target programs..." class="block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900"></textarea>
+          <p data-error-for="description" class="hidden mt-1 text-xs text-rose-600"></p>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="ws-req-rationale" class="block text-xs font-medium text-slate-700">Why should it be added?</label>
+            <span class="text-[11px] text-slate-400">Optional</span>
+          </div>
+          <textarea id="ws-req-rationale" name="rationale" rows="2" maxlength="1000" placeholder="Optional context for review..." class="block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900"></textarea>
+        </div>
+
+        <label class="flex items-center gap-2.5 cursor-pointer select-none pt-1">
+          <input id="ws-req-auto-import" name="autoImportTemplate" type="checkbox" checked class="sr-only peer" />
+          <span class="relative h-5 w-9 shrink-0 rounded-full bg-slate-200 transition peer-checked:bg-slate-900 after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:size-4 after:rounded-full after:bg-white after:shadow-xs after:transition-transform peer-checked:after:translate-x-4"></span>
+          <span class="text-xs text-slate-700">Auto-import starter template once approved</span>
+        </label>
+
+        <div class="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button type="button" data-close-modal="request" class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition">Cancel</button>
+          <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition disabled:opacity-60">
+            <span data-btn-label>Submit Request</span>
+            <span data-btn-spinner class="hidden animate-spin size-3.5 border-2 border-current border-t-transparent rounded-full"></span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL 3: CREATE CUSTOM SYLLABUS (Existing approved exam REQUIRED)         -->
+<!-- ========================================================================= -->
+<div id="modal-custom-exam" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="modal-cust-title">
+  <div class="fixed inset-0 bg-slate-950/40 backdrop-blur-[2px]" data-close-modal="custom"></div>
+  <div class="flex min-h-full items-center justify-center p-4">
+    <div class="relative w-full max-w-lg rounded-2xl bg-white border border-slate-200 shadow-2xl p-6 animate-fade-up">
+      <div class="flex items-start justify-between gap-4 mb-5">
+        <div>
+          <h2 id="modal-cust-title" class="text-base font-semibold tracking-tight text-slate-900">Create Custom Syllabus</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Select an approved exam and build your syllabus independently.</p>
+        </div>
+        <button type="button" data-close-modal="custom" aria-label="Close modal" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 transition">
+          <i data-lucide="x" class="size-4"></i>
+        </button>
+      </div>
+
+      <div id="ws-cs-no-exams-notice" class="hidden mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900">
+        No approved exams are available yet. Please <button type="button" data-switch-modal="request" class="font-semibold underline">request a new exam</button> first.
+      </div>
+
+      <form id="ws-custom-form" class="space-y-3.5" novalidate>
+        <div>
+          <label for="ws-cs-exam" class="block text-xs font-medium text-slate-700 mb-1">Select Exam <span class="text-rose-500">*</span></label>
+          <select id="ws-cs-exam" name="globalExamId" required class="block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800"></select>
+          <p data-error-for="globalExamId" class="hidden mt-1 text-xs text-rose-600"></p>
+          <p class="mt-1 text-[11px] text-slate-500">
+            Not listed? <button type="button" data-switch-modal="request" class="font-medium text-indigo-600 hover:text-indigo-800">Request a new exam &rarr;</button>
+          </p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="sm:col-span-2">
+            <label for="ws-cs-title" class="block text-xs font-medium text-slate-700 mb-1">Syllabus Title <span class="text-rose-500">*</span></label>
+            <input id="ws-cs-title" name="title" type="text" required maxlength="140" placeholder="e.g. Foundation Batch Syllabus" class="block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900" />
+            <p data-error-for="title" class="hidden mt-1 text-xs text-rose-600"></p>
+          </div>
+          <div>
+            <label for="ws-cs-status" class="block text-xs font-medium text-slate-700 mb-1">Status</label>
+            <select id="ws-cs-status" name="status" class="block w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800">
+              <option value="draft">Draft</option>
+              <option value="active">Active</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="ws-cs-desc" class="block text-xs font-medium text-slate-700 mb-1">Description <span class="text-slate-400 font-normal">(optional)</span></label>
+          <textarea id="ws-cs-desc" name="description" rows="2" maxlength="1000" placeholder="Brief notes..." class="block w-full rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-900"></textarea>
+        </div>
+
+        <div class="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button type="button" data-close-modal="custom" class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 transition">Cancel</button>
+          <button type="submit" id="ws-cs-submit" class="inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 transition disabled:opacity-50 disabled:cursor-not-allowed">
+            <span data-btn-label>Create &amp; Open</span>
+            <span data-btn-spinner class="hidden animate-spin size-3.5 border-2 border-current border-t-transparent rounded-full"></span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================================================= -->
+<!-- MODAL 4: ALL EXAM REQUESTS TRACKER                                        -->
+<!-- ========================================================================= -->
+<div id="modal-all-requests" class="hidden fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="modal-allreq-title">
+  <div class="fixed inset-0 bg-slate-950/40 backdrop-blur-[2px]" data-close-modal="requests"></div>
+  <div class="flex min-h-full items-center justify-center p-4">
+    <div class="relative w-full max-w-xl rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden animate-fade-up">
+      <div class="px-5 pt-5 pb-3.5 flex items-start justify-between gap-4">
+        <div>
+          <h2 id="modal-allreq-title" class="text-base font-semibold tracking-tight text-slate-900">Exam Requests</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Track approval status and review notes for every request.</p>
+        </div>
+        <button type="button" data-close-modal="requests" aria-label="Close modal" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-800 transition">
+          <i data-lucide="x" class="size-4"></i>
+        </button>
+      </div>
+
+      <div id="requests-filter-tabs" class="px-5 pb-3 flex flex-wrap items-center gap-1.5"></div>
+      <div id="all-requests-list" class="px-5 pb-4 max-h-[360px] overflow-y-auto space-y-2.5"></div>
+
+      <div class="px-5 py-3.5 bg-slate-50/90 border-t border-slate-100 flex items-center justify-end gap-2">
+        <button type="button" data-close-modal="requests" class="rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100">Close</button>
+        <button type="button" data-switch-modal="request" class="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">
+          <i data-lucide="plus" class="size-3.5"></i>
+          New Request
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<%- include('../../../views/partials/app-end', { pageScripts: ['/js/syllabus/syllabus-tree.js', '/js/syllabus/org-workspace.js'] }) %>

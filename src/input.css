@@ -1,0 +1,140 @@
+@import "tailwindcss";
+@import "preline/variants.css";
+
+@source "../node_modules/preline/dist/*.js";
+@source "../views/**/*.ejs";
+@source "../public/js/**/*.js";
+@source "./user_org_auth/**/*.{ejs,js}";
+@source "./superadmin/**/*.{ejs,js}";
+@source "./syllabus/**/*.{ejs,js}";
+@source "./portal/**/*.{ejs,js}";
+@source "./questions/**/*.{ejs,js}";
+@source "./exam_authoring/**/*.{ejs,js}";
+@source "./exam_runner/**/*.{ejs,js}";
+@source "./mistake_analyser/**/*.{ejs,js}";
+
+@plugin "@tailwindcss/forms";
+
+/* Minimal design tokens inspired by Stripe, Linear & Vercel */
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --color-brand-50: #eef2ff;
+  --color-brand-100: #e0e7ff;
+  --color-brand-200: #c7d2fe;
+  --color-brand-300: #a5b4fc;
+  --color-brand-400: #818cf8;
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4f46e5;
+  --color-brand-700: #4338ca;
+  --color-brand-800: #3730a3;
+  --color-brand-900: #312e81;
+  --animate-fade-up: fade-up 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  --animate-shake: shake 0.35s ease-in-out;
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20%, 60% { transform: translateX(-5px); }
+  40%, 80% { transform: translateX(5px); }
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Subtle architectural grid for auth showcase panel */
+.bg-auth-grid {
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Subtle SweetAlert2 typography alignment */
+.swal2-popup {
+  font-family: var(--font-sans) !important;
+  border-radius: 1rem !important;
+}
+
+/* Calm default focus ring overriding @tailwindcss/forms bright blue border */
+[type="text"]:focus,
+[type="email"]:focus,
+[type="password"]:focus,
+[type="search"]:focus,
+textarea:focus,
+select:focus {
+  --tw-ring-color: rgb(15 23 42 / 0.08);
+  border-color: #334155;
+  box-shadow: 0 0 0 3px rgb(15 23 42 / 0.07);
+  outline: none;
+}
+
+/* Dynamic Syllabus Tree drag-and-drop indicators */
+.tree-drop-before {
+  box-shadow: 0 -2px 0 0 #4f46e5;
+}
+.tree-drop-after {
+  box-shadow: 0 2px 0 0 #4f46e5;
+}
+.tree-drop-inside {
+  border-color: #6366f1 !important;
+  background-color: #eef2ff !important;
+}
+.tree-drop-invalid {
+  border-color: #f43f5e !important;
+  background-color: #fff1f2 !important;
+  cursor: not-allowed !important;
+}
+
+/* Global top progress bar (GPU scaleX, shown smoothly only for requests > 120ms) */
+#global-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: 9999;
+  pointer-events: none;
+  background: linear-gradient(90deg, #4f46e5, #6366f1, #0ea5e9);
+  transform-origin: left center;
+  transform: scaleX(0);
+  opacity: 0;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+}
+#global-progress-bar.is-active {
+  opacity: 1;
+}
+
+/* Shimmer skeleton placeholder */
+.skeleton {
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.25s ease-in-out infinite;
+}
+@keyframes skeleton-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+/* Subtle row busy state during in-flight API mutations */
+.row-busy {
+  opacity: 0.58;
+  pointer-events: none;
+  transition: opacity 150ms ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+  #global-progress-bar { transition: none; }
+}

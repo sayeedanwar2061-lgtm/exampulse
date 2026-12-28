@@ -1,0 +1,86 @@
+<aside class="hidden lg:flex lg:flex-col lg:justify-between relative overflow-hidden bg-slate-950 text-white p-10 xl:p-12 border-r border-slate-800/80">
+  <!-- Subtle architectural background -->
+  <div class="pointer-events-none absolute inset-0 bg-auth-grid opacity-80"></div>
+  <div class="pointer-events-none absolute -top-24 -left-24 size-96 rounded-full bg-indigo-500/20 blur-3xl"></div>
+  <div class="pointer-events-none absolute bottom-0 right-0 size-80 rounded-full bg-sky-500/10 blur-3xl"></div>
+
+  <!-- Top Brand -->
+  <div class="relative z-10 flex items-center justify-between">
+    <%- include('../../../../views/partials/brand', { dark: true }) %>
+    <span class="inline-flex items-center gap-1.5 rounded-full bg-white/5 px-3 py-1 text-[11px] font-medium text-slate-300 ring-1 ring-white/10">
+      <span class="size-1.5 rounded-full bg-emerald-400"></span>
+      Platform online
+    </span>
+  </div>
+
+  <!-- Core Editorial Copy + Exam Portal Feature Card -->
+  <div class="relative z-10 my-auto py-10 max-w-md">
+    <p class="text-xs font-semibold uppercase tracking-[0.16em] text-indigo-300 mb-4">
+      Online Assessment Platform
+    </p>
+    <h1 class="text-3xl xl:text-[2.35rem] font-semibold tracking-tight leading-[1.15] text-white">
+      Run smarter exams. Learn from every mistake.
+    </h1>
+    <p class="mt-4 text-sm leading-relaxed text-slate-400">
+      One calm workspace for schools, colleges, institutes, and students to create, conduct, attempt, and review assessments.
+    </p>
+
+    <!-- Minimal Feature Highlights Card -->
+    <div class="mt-8 rounded-2xl bg-white/[0.04] border border-white/10 p-5 backdrop-blur-sm space-y-3">
+      <div class="flex items-start gap-3">
+        <div class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-indigo-500/15 text-indigo-300 ring-1 ring-indigo-400/20">
+          <i data-lucide="file-plus-2" class="size-4"></i>
+        </div>
+        <div>
+          <p class="text-sm font-medium text-white">Create exams effortlessly</p>
+          <p class="text-xs text-slate-400 mt-0.5">Build question banks, set timers, and configure marking rules in minutes.</p>
+        </div>
+      </div>
+
+      <div class="h-px bg-white/10"></div>
+
+      <div class="flex items-start gap-3">
+        <div class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-sky-500/15 text-sky-300 ring-1 ring-sky-400/20">
+          <i data-lucide="calendar-check" class="size-4"></i>
+        </div>
+        <div>
+          <p class="text-sm font-medium text-white">Conduct &amp; assign exams</p>
+          <p class="text-xs text-slate-400 mt-0.5">Publish scheduled tests to batches, track attendance, and manage submissions.</p>
+        </div>
+      </div>
+
+      <div class="h-px bg-white/10"></div>
+
+      <div class="flex items-start gap-3">
+        <div class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-400/20">
+          <i data-lucide="pen-line" class="size-4"></i>
+        </div>
+        <div>
+          <p class="text-sm font-medium text-white">Take exams distraction-free</p>
+          <p class="text-xs text-slate-400 mt-0.5">Attempt timed assessments smoothly across desktop and mobile with auto-save.</p>
+        </div>
+      </div>
+
+      <div class="h-px bg-white/10"></div>
+
+      <div class="flex items-start gap-3">
+        <div class="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-300 ring-1 ring-amber-400/20">
+          <i data-lucide="search-check" class="size-4"></i>
+        </div>
+        <div>
+          <p class="text-sm font-medium text-white">Smart mistake review</p>
+          <p class="text-xs text-slate-400 mt-0.5">Revisit wrong answers, compare solutions, and pinpoint weak topics fast.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Subtle Footer -->
+  <div class="relative z-10 flex items-center justify-between text-xs text-slate-500">
+    <span>&copy; <%= currentYear %> <%= appName %></span>
+    <span class="inline-flex items-center gap-1.5">
+      <i data-lucide="lock" class="size-3.5 text-slate-500"></i>
+      Secure exam access
+    </span>
+  </div>
+</aside>

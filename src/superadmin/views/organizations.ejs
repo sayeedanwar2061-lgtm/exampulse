@@ -1,0 +1,223 @@
+<%- include('./partials/layout-start', { title: 'Organizations', activeAdminNav: 'organizations', pendingCount: result.statusCounts.pending }) %>
+
+<div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 mb-6">
+  <div>
+    <h2 class="text-2xl font-semibold tracking-tight text-slate-900">Organizations</h2>
+    <p class="mt-1 text-sm text-slate-500">Approve applications, suspend/reactivate accounts, and grant Blue Tick Verification.</p>
+  </div>
+</div>
+
+<!-- Filter Tabs -->
+<%
+  const sc = result.statusCounts;
+  const tabClass = (active) => active
+    ? 'inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white'
+    : 'inline-flex items-center gap-2 rounded-lg bg-white border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900';
+%>
+<div class="flex flex-wrap items-center gap-2 mb-5">
+  <a href="/superadmin/organizations" class="<%= tabClass(filters.status === 'all' && !filters.verified) %>">
+    All <span class="opacity-70 tabular-nums"><%= sc.all %></span>
+  </a>
+  <a href="/superadmin/organizations?status=pending" class="<%= tabClass(filters.status === 'pending') %>">
+    Pending <span class="opacity-70 tabular-nums"><%= sc.pending %></span>
+  </a>
+  <a href="/superadmin/organizations?status=approved" class="<%= tabClass(filters.status === 'approved' && !filters.verified) %>">
+    Approved <span class="opacity-70 tabular-nums"><%= sc.approved %></span>
+  </a>
+  <a href="/superadmin/organizations?verified=true" class="<%= tabClass(filters.verified === 'true') %>">
+    <%- include('./partials/blue-tick', { size: 'size-3.5' }) %>
+    Blue Tick <span class="opacity-70 tabular-nums"><%= sc.verified %></span>
+  </a>
+  <a href="/superadmin/organizations?status=rejected" class="<%= tabClass(filters.status === 'rejected') %>">
+    Rejected <span class="opacity-70 tabular-nums"><%= sc.rejected %></span>
+  </a>
+  <a href="/superadmin/organizations?status=suspended" class="<%= tabClass(filters.status === 'suspended') %>">
+    Suspended <span class="opacity-70 tabular-nums"><%= sc.suspended %></span>
+  </a>
+</div>
+
+<!-- Search & Type Filter Bar -->
+<form method="GET" action="/superadmin/organizations" class="mb-5 flex flex-col sm:flex-row gap-3">
+  <% if (filters.status && filters.status !== 'all') { %>
+    <input type="hidden" name="status" value="<%= filters.status %>" />
+  <% } %>
+  <% if (filters.verified) { %>
+    <input type="hidden" name="verified" value="<%= filters.verified %>" />
+  <% } %>
+  <div class="relative flex-1">
+    <i data-lucide="search" class="size-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+    <input
+      type="text"
+      name="search"
+      value="<%= filters.search %>"
+      placeholder="Search by organization name, contact person, or email..."
+      class="block w-full rounded-lg border border-slate-200 bg-white pl-10 pr-4 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-900/5"
+    />
+  </div>
+  <select
+    name="type"
+    class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm text-slate-700 focus:border-slate-900 focus:outline-none focus:ring-4 focus:ring-slate-900/5"
+  >
+    <option value="">All institution types</option>
+    <% organizationTypes.forEach(function(t) { %>
+      <option value="<%= t %>" <%= filters.type === t ? 'selected' : '' %>><%= t %></option>
+    <% }); %>
+  </select>
+  <button type="submit" class="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 transition shrink-0">
+    Apply
+  </button>
+  <% if (filters.search || filters.type) { %>
+    <a href="/superadmin/organizations" class="inline-flex items-center justify-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 shrink-0">
+      Clear
+    </a>
+  <% } %>
+</form>
+
+<!-- Organizations Table -->
+<div class="rounded-2xl border border-slate-200 bg-white overflow-hidden shadow-2xs">
+  <% if (result.items.length === 0) { %>
+    <div class="px-6 py-16 text-center">
+      <span class="mx-auto flex size-12 items-center justify-center rounded-full bg-slate-100 text-slate-400 mb-3">
+        <i data-lucide="building-2" class="size-6"></i>
+      </span>
+      <p class="text-sm font-medium text-slate-900">No organizations found</p>
+      <p class="text-xs text-slate-500 mt-1">Try changing your filters or search query.</p>
+    </div>
+  <% } else { %>
+    <div class="overflow-x-auto">
+      <table class="min-w-full divide-y divide-slate-200 text-sm">
+        <thead class="bg-slate-50/80 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          <tr>
+            <th class="px-5 py-3">Organization</th>
+            <th class="px-4 py-3">Type</th>
+            <th class="px-4 py-3">Status</th>
+            <th class="px-4 py-3">Blue Tick</th>
+            <th class="px-4 py-3">Joined</th>
+            <th class="px-5 py-3 text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <% result.items.forEach(function(org) { %>
+            <tr class="hover:bg-slate-50/60 transition-colors">
+              <td class="px-5 py-3.5">
+                <div class="min-w-[200px]">
+                  <div class="flex items-center gap-1.5">
+                    <a href="/superadmin/organizations/<%= org.id %>" class="font-semibold text-slate-900 hover:text-indigo-600 transition">
+                      <%= org.name %>
+                    </a>
+                    <% if (org.isBlueTickVerified) { %>
+                      <%- include('./partials/blue-tick', { size: 'size-4' }) %>
+                    <% } %>
+                    <% if (org.isDemo) { %>
+                      <span class="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-amber-800">Demo</span>
+                    <% } %>
+                  </div>
+                  <p class="text-xs text-slate-500 mt-0.5"><%= org.contactPerson %> &middot; <%= org.email %></p>
+                </div>
+              </td>
+              <td class="px-4 py-3.5 whitespace-nowrap">
+                <span class="rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700"><%= org.type %></span>
+              </td>
+              <td class="px-4 py-3.5 whitespace-nowrap">
+                <%- include('./partials/status-badge', { status: org.approvalStatus }) %>
+              </td>
+              <td class="px-4 py-3.5 whitespace-nowrap">
+                <button
+                  type="button"
+                  data-org-action="blue-tick"
+                  data-org-id="<%= org.id %>"
+                  data-org-name="<%= org.name %>"
+                  data-next-verified="<%= org.isBlueTickVerified ? 'false' : 'true' %>"
+                  data-approved="<%= org.approvalStatus === 'approved' ? 'true' : 'false' %>"
+                  class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-medium transition <%= org.isBlueTickVerified ? 'bg-sky-50 text-sky-700 ring-1 ring-inset ring-sky-500/20 hover:bg-sky-100' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50' %>"
+                >
+                  <% if (org.isBlueTickVerified) { %>
+                    <%- include('./partials/blue-tick', { size: 'size-3.5' }) %>
+                    <span>Verified</span>
+                  <% } else { %>
+                    <i data-lucide="badge-plus" class="size-3.5 text-slate-400"></i>
+                    <span>Verify</span>
+                  <% } %>
+                </button>
+              </td>
+              <td class="px-4 py-3.5 whitespace-nowrap text-xs text-slate-500">
+                <%= new Date(org.createdAt).toLocaleDateString() %>
+              </td>
+              <td class="px-5 py-3.5 whitespace-nowrap text-right">
+                <div class="inline-flex items-center justify-end gap-1.5">
+                  <% if (org.approvalStatus === 'pending' || org.approvalStatus === 'rejected') { %>
+                    <button
+                      type="button"
+                      data-org-action="approve"
+                      data-org-id="<%= org.id %>"
+                      data-org-name="<%= org.name %>"
+                      class="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-700 transition"
+                    >
+                      Approve
+                    </button>
+                  <% } %>
+                  <% if (org.approvalStatus === 'pending') { %>
+                    <button
+                      type="button"
+                      data-org-action="reject"
+                      data-org-id="<%= org.id %>"
+                      data-org-name="<%= org.name %>"
+                      class="rounded-lg border border-rose-200 px-2.5 py-1 text-xs font-medium text-rose-700 hover:bg-rose-50 transition"
+                    >
+                      Reject
+                    </button>
+                  <% } %>
+                  <% if (org.approvalStatus === 'approved') { %>
+                    <button
+                      type="button"
+                      data-org-action="suspend"
+                      data-org-id="<%= org.id %>"
+                      data-org-name="<%= org.name %>"
+                      class="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 transition"
+                    >
+                      Suspend
+                    </button>
+                  <% } %>
+                  <% if (org.approvalStatus === 'suspended') { %>
+                    <button
+                      type="button"
+                      data-org-action="reactivate"
+                      data-org-id="<%= org.id %>"
+                      data-org-name="<%= org.name %>"
+                      class="rounded-lg bg-slate-900 px-2.5 py-1 text-xs font-medium text-white hover:bg-slate-800 transition"
+                    >
+                      Reactivate
+                    </button>
+                  <% } %>
+                  <a
+                    href="/superadmin/organizations/<%= org.id %>"
+                    class="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
+                  >
+                    Manage
+                  </a>
+                </div>
+              </td>
+            </tr>
+          <% }); %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <% if (result.pagination.totalPages > 1) { %>
+      <div class="px-5 py-3.5 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+        <span>Page <%= result.pagination.page %> of <%= result.pagination.totalPages %> (<%= result.pagination.total %> organizations)</span>
+        <div class="flex items-center gap-2">
+          <% if (result.pagination.page > 1) { %>
+            <a href="?status=<%= encodeURIComponent(filters.status) %>&verified=<%= encodeURIComponent(filters.verified) %>&type=<%= encodeURIComponent(filters.type) %>&search=<%= encodeURIComponent(filters.search) %>&page=<%= result.pagination.page - 1 %>" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50">Previous</a>
+          <% } %>
+          <% if (result.pagination.page < result.pagination.totalPages) { %>
+            <a href="?status=<%= encodeURIComponent(filters.status) %>&verified=<%= encodeURIComponent(filters.verified) %>&type=<%= encodeURIComponent(filters.type) %>&search=<%= encodeURIComponent(filters.search) %>&page=<%= result.pagination.page + 1 %>" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-50">Next</a>
+          <% } %>
+        </div>
+      </div>
+    <% } %>
+  <% } %>
+</div>
+
+<%- include('./partials/layout-end', { pageScripts: ['/js/superadmin/admin-orgs.js'] }) %>
