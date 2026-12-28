@@ -1,74 +1,7 @@
 const nodemailer = require('nodemailer');
-const { OAuth2Client } = require('google-auth-library');
 const env = require('../config/env');
 
 let cachedTransporter = null;
-let cachedGmailClient = null;
-
-function getGmailClient() {
-  if (cachedGmailClient) return cachedGmailClient;
-  if (!env.mail.gmailApiConfigured) {
-    throw new Error('Gmail API is not configured. Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, and GMAIL_REFRESH_TOKEN.');
-  }
-  const client = new OAuth2Client(env.google.clientId, env.google.clientSecret);
-  client.setCredentials({ refresh_token: env.mail.gmailRefreshToken });
-  cachedGmailClient = client;
-  return cachedGmailClient;
-}
-
-async function sendViaGmailApi({ from, to, subject, text, html }) {
-  const client = getGmailClient();
-  const { token } = await client.getAccessToken();
-  if (!token) {
-    throw new Error('Failed to obtain Gmail API access token.');
-  }
-
-  const boundary = `----=_ExamPulse_${Date.now().toString(36)}`;
-  const rawMessage = [
-    `From: ${from}`,
-    `To: ${to}`,
-    `Subject: =?UTF-8?B?${Buffer.from(subject, 'utf8').toString('base64')}?=`,
-    'MIME-Version: 1.0',
-    `Content-Type: multipart/alternative; boundary="${boundary}"`,
-    '',
-    `--${boundary}`,
-    'Content-Type: text/plain; charset="UTF-8"',
-    'Content-Transfer-Encoding: base64',
-    '',
-    Buffer.from(text || '', 'utf8').toString('base64'),
-    '',
-    `--${boundary}`,
-    'Content-Type: text/html; charset="UTF-8"',
-    'Content-Transfer-Encoding: base64',
-    '',
-    Buffer.from(html || '', 'utf8').toString('base64'),
-    '',
-    `--${boundary}--`,
-  ].join('\r\n');
-
-  const encoded = Buffer.from(rawMessage, 'utf8')
-    .toString('base64')
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=+$/, '');
-
-  const res = await fetch('https://gmail.googleapis.com/gmail/v1/users/me/messages/send', {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({ raw: encoded }),
-  });
-
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`Gmail API send failed (${res.status}): ${errText}`);
-  }
-
-  const data = await res.json();
-  return { mode: 'gmail_api', messageId: data.id };
-}
 
 async function getTransporter() {
   if (cachedTransporter) return cachedTransporter;
@@ -170,16 +103,6 @@ async function sendMail({ to, subject, html, text, devMeta = null }) {
     console.log(`Text:    ${text}`);
     console.log('=====================================================\n');
     return { mode: 'console', messageId: 'dev-console' };
-  }
-
-  if (env.mail.mode === 'gmail_api') {
-    return sendViaGmailApi({
-      from: env.mail.from,
-      to,
-      subject,
-      text,
-      html,
-    });
   }
 
   const transporter = await getTransporter();

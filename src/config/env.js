@@ -82,13 +82,10 @@ const smtpHost = (process.env.SMTP_HOST || '').trim();
 const smtpUser = (process.env.SMTP_USER || '').trim();
 const smtpPass = (process.env.SMTP_PASS || '').trim();
 const smtpConfigured = Boolean(smtpHost && smtpUser && smtpPass);
-const gmailRefreshToken = (process.env.GMAIL_REFRESH_TOKEN || '').trim();
-const gmailApiConfigured = Boolean(googleClientId && googleClientSecret && gmailRefreshToken);
 
 let mailMode = rawMailMode;
 if (mailMode === 'auto') {
-  if (gmailApiConfigured) mailMode = 'gmail_api';
-  else if (smtpConfigured) mailMode = 'smtp';
+  if (smtpConfigured) mailMode = 'smtp';
   else if (isDevelopment) mailMode = 'console';
   else mailMode = 'smtp';
 }
@@ -181,10 +178,8 @@ const env = Object.freeze({
   }),
 
   mail: Object.freeze({
-    mode: isProduction && !['smtp', 'gmail_api'].includes(mailMode) ? 'smtp' : mailMode,
+    mode: isProduction && mailMode !== 'smtp' ? 'smtp' : mailMode,
     smtpConfigured,
-    gmailApiConfigured,
-    gmailRefreshToken,
     host: smtpHost,
     port: parseIntSafe(process.env.SMTP_PORT, 587),
     secure: parseBool(process.env.SMTP_SECURE, false),
