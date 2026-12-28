@@ -67,7 +67,11 @@ const internalHmacSecret = crypto
   .update(`${jwtAccessSecret}:otp-action-hmac`)
   .digest('hex');
 
-const appUrl = (process.env.APP_URL || `http://localhost:${parseIntSafe(process.env.PORT, 3000)}`).replace(/\/+$/, '');
+const appUrl = (
+  process.env.APP_URL ||
+  process.env.RENDER_EXTERNAL_URL ||
+  `http://localhost:${parseIntSafe(process.env.PORT, 3000)}`
+).replace(/\/+$/, '');
 
 const cookieSecureRaw = (process.env.COOKIE_SECURE || 'auto').trim().toLowerCase();
 const cookieSecure =

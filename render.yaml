@@ -13,14 +13,26 @@ services:
         value: "1"
       - key: COOKIE_SECURE
         value: "true"
-      - key: DEMO_ENABLED
+      - key: ENABLE_DEMO_LOGIN
         value: "false"
-      - key: DEMO_SEED_ENABLED
+      - key: SEED_DEMO_USERS
         value: "false"
-      - key: DEV_GOOGLE_MOCK
+      - key: ENABLE_DEV_GOOGLE_MOCK
         value: "false"
       - key: SHOW_DEV_OTP
         value: "false"
+      - key: MAIL_MODE
+        value: auto
+      - key: SMTP_HOST
+        value: smtp-relay.brevo.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_SECURE
+        value: "false"
+      - key: SMTP_USER
+        value: a323fa001@smtp-brevo.com
+      - key: MAIL_FROM
+        value: '"ExamPulse <sayeedanwar2061@gmail.com>"'
       - key: JWT_ACCESS_SECRET
         generateValue: true
       - key: JWT_REFRESH_SECRET
@@ -31,7 +43,9 @@ services:
         generateValue: true
       - key: MONGODB_URI
         sync: false
-      - key: APP_URL
+      - key: SMTP_PASS
         sync: false
-      - key: CORS_ORIGIN
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
         sync: false
