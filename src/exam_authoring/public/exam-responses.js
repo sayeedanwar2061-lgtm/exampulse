@@ -123,12 +123,21 @@
     els.list.innerHTML = state.attempts
       .map((a) => {
         const sc = a.score || {};
-        const passedBadge =
-          a.status === 'submitted' || a.status === 'auto_submitted'
-            ? sc.passed
-              ? '<span class="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Passed</span>'
-              : '<span class="inline-flex items-center rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">Failed</span>'
-            : '';
+        const isInProg = a.status === 'in_progress';
+        const passedBadge = !isInProg
+          ? sc.passed
+            ? '<span class="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Passed</span>'
+            : '<span class="inline-flex items-center rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">Failed</span>'
+          : '';
+
+        const timeLabel = isInProg
+          ? `Started: ${esc(formatDate(a.startedAt))}`
+          : `Submitted: ${esc(formatDate(a.submittedAt || a.startedAt))}`;
+        const scoreBlock = isInProg
+          ? `<div class="text-sm font-bold text-sky-700">${esc(a.answeredCount ?? 0)} / ${esc(a.questionCount || state.exam?.questionCount || 0)} <span class="text-xs font-medium text-slate-400">ans</span></div>
+             <div class="text-[11px] font-medium text-slate-400">Live attempt</div>`
+          : `<div class="text-base font-bold text-slate-900">${esc(sc.obtained ?? 0)} <span class="text-xs font-medium text-slate-400">/ ${esc(sc.total ?? state.exam?.totalMarks ?? 0)}</span></div>
+             <div class="text-xs font-semibold ${sc.passed ? 'text-emerald-600' : 'text-slate-500'}">${esc(sc.percentage ?? 0)}%</div>`;
 
         return `
           <div class="rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-slate-300">
@@ -142,7 +151,7 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
                   <span class="truncate">${esc(a.candidateEmail || '')}</span>
-                  <span>Submitted: ${esc(formatDate(a.submittedAt || a.startedAt))}</span>
+                  <span>${timeLabel}</span>
                   <span>Time: ${esc(formatDuration(a.timeSpentSeconds))}</span>
                   ${(a.tabSwitches || 0) > 0 ? `<span class="text-amber-600">Tab switches: ${a.tabSwitches}</span>` : ''}
                 </div>
@@ -150,11 +159,10 @@
 
               <div class="flex items-center justify-between gap-4 sm:justify-end shrink-0">
                 <div class="text-left sm:text-right">
-                  <div class="text-base font-bold text-slate-900">${esc(sc.obtained ?? 0)} <span class="text-xs font-medium text-slate-400">/ ${esc(sc.total ?? 0)}</span></div>
-                  <div class="text-xs font-semibold ${sc.passed ? 'text-emerald-600' : 'text-slate-500'}">${esc(sc.percentage ?? 0)}%</div>
+                  ${scoreBlock}
                 </div>
                 ${
-                  a.status !== 'in_progress'
+                  !isInProg
                     ? `<button type="button" data-open-cert-modal="${esc(a.id)}" class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100">Certificate</button>`
                     : ''
                 }

@@ -1016,6 +1016,8 @@ async function listUserResults(userId, query = {}) {
 
 module.exports = {
   isResultReleased,
+  isAttemptExpired,
+  gradeAndFinalizeAttempt,
   listAvailableExamsForUser,
   listUserResults,
   getExamPreviewForUser,

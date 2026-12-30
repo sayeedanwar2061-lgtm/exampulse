@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const mongoose = require('mongoose');
 const Exam = require('../models/Exam');
 const ExamAttempt = require('../../exam_runner/models/ExamAttempt');
+const { gradeAndFinalizeAttempt, isAttemptExpired } = require('../../exam_runner/services/examRunner.service');
 const Question = require('../../questions/models/Question');
 const Syllabus = require('../../syllabus/models/Syllabus');
 const ApiError = require('../../utils/ApiError');
@@ -529,16 +530,29 @@ async function listExamResponsesForOrg(orgId, examId, query = {}) {
     throw new ApiError(404, 'Exam not found.');
   }
   const exam = await Exam.findOne({ _id: examId, organization: orgId })
-    .select('_id title examType totalMarks questionCount effectiveQuestionCount scoring.passingPercentage')
+    .select('_id title examType totalMarks questionCount effectiveQuestionCount timing scoring')
     .lean();
   if (!exam) throw new ApiError(404, 'Exam not found.');
 
+  const now = new Date();
   const page = Math.max(1, parseInt(query.page, 10) || 1);
   const limit = Math.min(50, Math.max(5, parseInt(query.limit, 10) || 20));
 
+  // Auto-finalize any expired in_progress attempts so org sees graded scores immediately
+  const openAttempts = await ExamAttempt.find({ exam: exam._id, status: 'in_progress' });
+  const examEnded = Boolean(exam.timing?.endsAt && new Date(exam.timing.endsAt) <= now);
+  for (const openDoc of openAttempts) {
+    if (examEnded || isAttemptExpired(openDoc, exam, now)) {
+      await gradeAndFinalizeAttempt(openDoc, exam, {
+        auto: true,
+        now: openDoc.expiresAt || exam.timing?.endsAt || now,
+      });
+    }
+  }
+
   const attempts = await ExamAttempt.find({ exam: exam._id })
     .sort({ 'score.obtained': -1, submittedAt: -1, createdAt: -1 })
-    .select('candidate attemptNumber status startedAt submittedAt timeSpentSeconds score integrity.tabSwitchCount integrity.fullscreenExitCount')
+    .select('candidate attemptNumber status startedAt submittedAt timeSpentSeconds score responses integrity.tabSwitchCount integrity.fullscreenExitCount')
     .populate('candidate', 'fullName email')
     .lean();
 
@@ -551,6 +565,14 @@ async function listExamResponsesForOrg(orgId, examId, query = {}) {
 
   const mapped = attempts.map((a) => {
     const isSub = a.status !== 'in_progress';
+    const respList = a.responses || [];
+    const answeredCount = respList.filter(
+      (r) =>
+        (Array.isArray(r.selectedOptionKeys) && r.selectedOptionKeys.length > 0) ||
+        (r.numericAnswer !== null && r.numericAnswer !== undefined) ||
+        Boolean(String(r.textAnswer || '').trim())
+    ).length;
+
     if (isSub) {
       submittedCount += 1;
       const obt = Number(a.score?.obtained ?? 0);
@@ -562,6 +584,12 @@ async function listExamResponsesForOrg(orgId, examId, query = {}) {
     } else {
       inProgressCount += 1;
     }
+
+    const elapsedLive =
+      !isSub && a.startedAt
+        ? Math.max(0, Math.round((now.getTime() - new Date(a.startedAt).getTime()) / 1000))
+        : 0;
+
     return {
       id: a._id.toString(),
       candidateName: a.candidate?.fullName || 'Candidate',
@@ -570,8 +598,12 @@ async function listExamResponsesForOrg(orgId, examId, query = {}) {
       status: a.status,
       startedAt: a.startedAt,
       submittedAt: a.submittedAt,
-      timeSpentSeconds: a.timeSpentSeconds || 0,
-      score: a.score || { obtained: 0, total: exam.totalMarks || 0, percentage: 0, passed: false },
+      timeSpentSeconds: isSub ? a.timeSpentSeconds || 0 : elapsedLive,
+      answeredCount,
+      questionCount: respList.length || exam.effectiveQuestionCount || exam.questionCount || 0,
+      score: isSub
+        ? a.score || { obtained: 0, total: exam.totalMarks || 0, percentage: 0, passed: false }
+        : { obtained: 0, total: exam.totalMarks || 0, percentage: 0, passed: false },
       tabSwitches: a.integrity?.tabSwitchCount || 0,
       fullscreenExits: a.integrity?.fullscreenExitCount || 0,
     };
@@ -635,13 +667,28 @@ async function getExamAttemptDetailForOrg(orgId, examId, attemptId) {
   if (!mongoose.Types.ObjectId.isValid(examId) || !mongoose.Types.ObjectId.isValid(attemptId)) {
     throw new ApiError(404, 'Attempt not found.');
   }
-  const exam = await Exam.findOne({ _id: examId, organization: orgId }).select('_id title').lean();
+  const exam = await Exam.findOne({ _id: examId, organization: orgId })
+    .select('_id title timing scoring')
+    .lean();
   if (!exam) throw new ApiError(404, 'Exam not found.');
 
-  const attempt = await ExamAttempt.findOne({ _id: attemptId, exam: exam._id })
-    .populate('candidate', 'fullName email')
-    .lean();
+  let attempt = await ExamAttempt.findOne({ _id: attemptId, exam: exam._id })
+    .populate('candidate', 'fullName email');
   if (!attempt) throw new ApiError(404, 'Attempt not found.');
+
+  const now = new Date();
+  if (
+    attempt.status === 'in_progress' &&
+    ((exam.timing?.endsAt && new Date(exam.timing.endsAt) <= now) || isAttemptExpired(attempt, exam, now))
+  ) {
+    await gradeAndFinalizeAttempt(attempt, exam, {
+      auto: true,
+      now: attempt.expiresAt || exam.timing?.endsAt || now,
+    });
+    attempt = await ExamAttempt.findOne({ _id: attemptId, exam: exam._id })
+      .populate('candidate', 'fullName email');
+  }
+  attempt = attempt.toObject ? attempt.toObject() : attempt;
 
   const qIds = (attempt.responses || []).map((r) => r.question).filter(Boolean);
   const qDocs = await Question.find({ _id: { $in: qIds } })
