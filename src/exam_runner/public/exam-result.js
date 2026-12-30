@@ -6,6 +6,7 @@
 
   const filterBar = document.getElementById('res-review-filters');
   if (!filterBar) return;
+  const countEl = document.getElementById('res-review-count');
 
   filterBar.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-rf]');
@@ -21,9 +22,16 @@
       b.classList.toggle('font-medium', !active);
     });
 
+    let visible = 0;
     document.querySelectorAll('[data-review-card]').forEach((card) => {
       const state = card.getAttribute('data-review-card');
-      card.classList.toggle('hidden', mode !== 'all' && state !== mode);
+      const show = mode === 'all' || state === mode;
+      card.classList.toggle('hidden', !show);
+      if (show) visible += 1;
     });
+
+    if (countEl) {
+      countEl.textContent = `Showing ${visible} ${visible === 1 ? 'item' : 'items'}`;
+    }
   });
 })();

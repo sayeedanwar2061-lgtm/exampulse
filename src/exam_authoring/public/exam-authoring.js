@@ -244,6 +244,12 @@
 
     const rVis = document.getElementById('eb-result-vis').value;
     document.getElementById('eb-result-publish-wrap').classList.toggle('hidden', rVis !== 'scheduled_date');
+
+    const certWrap = document.getElementById('eb-cert-settings');
+    const certChk = document.getElementById('eb-res-cert');
+    if (certWrap && certChk) {
+      certWrap.classList.toggle('hidden', !certChk.checked);
+    }
   }
 
   function updateSummaryFooter() {
@@ -493,6 +499,13 @@
       document.getElementById('eb-res-mistake').checked = rr.allowMistakeAnalyser !== false;
       document.getElementById('eb-res-cert').checked = Boolean(rr.allowCertificate);
 
+      const cc = exam.certificate || {};
+      document.getElementById('eb-cert-criteria').value = cc.criteria || 'all_submitted';
+      document.getElementById('eb-cert-theme').value = cc.theme || 'navy_gold';
+      document.getElementById('eb-cert-title').value = cc.title || 'Certificate of Achievement';
+      document.getElementById('eb-cert-sig-name').value = cc.signatoryName || '';
+      document.getElementById('eb-cert-sig-title').value = cc.signatoryTitle || 'Controller of Examinations';
+
       builderSections = (exam.sections || []).map((s) => ({
         sectionId: s.sectionId,
         title: s.title,
@@ -503,6 +516,12 @@
     } else {
       builderTitle.textContent = 'Create Exam';
       document.getElementById('eb-id').value = '';
+      document.getElementById('eb-res-cert').checked = true;
+      document.getElementById('eb-cert-criteria').value = 'all_submitted';
+      document.getElementById('eb-cert-theme').value = 'navy_gold';
+      document.getElementById('eb-cert-title').value = 'Certificate of Achievement';
+      document.getElementById('eb-cert-sig-name').value = '';
+      document.getElementById('eb-cert-sig-title').value = 'Controller of Examinations';
       builderSections = [{ title: 'Section A', durationMinutes: null, drawCount: 0, questions: [] }];
     }
 
@@ -619,7 +638,7 @@
     });
   });
 
-  ['eb-timer-mode', 'eb-marking-mode', 'eb-access-mode', 'eb-result-vis'].forEach((id) => {
+  ['eb-timer-mode', 'eb-marking-mode', 'eb-access-mode', 'eb-result-vis', 'eb-res-cert'].forEach((id) => {
     document.getElementById(id).addEventListener('change', () => {
       syncConditionalFields();
       renderSections();
@@ -924,6 +943,13 @@
         showCandidateResponses: document.getElementById('eb-res-responses').checked,
         allowMistakeAnalyser: document.getElementById('eb-res-mistake').checked,
         allowCertificate: document.getElementById('eb-res-cert').checked,
+      },
+      certificate: {
+        criteria: document.getElementById('eb-cert-criteria').value || 'all_submitted',
+        theme: document.getElementById('eb-cert-theme').value || 'navy_gold',
+        title: document.getElementById('eb-cert-title').value.trim() || 'Certificate of Achievement',
+        signatoryName: document.getElementById('eb-cert-sig-name').value.trim(),
+        signatoryTitle: document.getElementById('eb-cert-sig-title').value.trim() || 'Controller of Examinations',
       },
       access: {
         mode: document.getElementById('eb-access-mode').value,

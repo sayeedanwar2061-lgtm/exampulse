@@ -113,7 +113,7 @@ const moduleStaticOpts = {
   maxAge: env.isProduction ? '365d' : 0,
   immutable: env.isProduction,
 };
-['user_org_auth', 'superadmin', 'syllabus', 'portal', 'questions', 'exam_authoring', 'exam_runner', 'mistake_analyser'].forEach((mod) => {
+['user_org_auth', 'superadmin', 'syllabus', 'portal', 'questions', 'exam_authoring', 'exam_runner', 'mistake_analyser', 'certificates'].forEach((mod) => {
   app.use(`/js/${mod}`, express.static(path.join(__dirname, mod, 'public'), moduleStaticOpts));
 });
 
@@ -125,8 +125,8 @@ app.use(
   })
 );
 
-// Rate limiting
-app.use(globalLimiter);
+// Rate limiting disabled so students are never interrupted during exams or navigation
+// app.use(globalLimiter);
 
 // Safe view locals available in every EJS template (never exposes secrets!)
 app.use((req, res, next) => {

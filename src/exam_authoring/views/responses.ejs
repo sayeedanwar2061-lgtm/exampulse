@@ -80,7 +80,6 @@
           <option value="submitted">Submitted</option>
           <option value="auto_submitted">Auto-Submitted</option>
           <option value="in_progress">In Progress</option>
-          <option value="abandoned">Abandoned</option>
         </select>
       </div>
       <div class="lg:col-span-2">
@@ -127,4 +126,6 @@
   </div>
 </div>
 
-<%- include('../../../views/partials/app-end', { pageScripts: ['/js/exam_authoring/exam-responses.js'] }) %>
+<%- include('../../certificates/views/partials/certificate-modal') %>
+
+<%- include('../../../views/partials/app-end', { pageScripts: ['/js/exam_authoring/exam-responses.js', '/js/certificates/certificate-modal.js'] }) %>

@@ -8,6 +8,8 @@ const MARKING_MODES = Object.freeze(['per_question', 'uniform']);
 const ROUND_SCORE_OPTIONS = Object.freeze(['none', '0.25', '0.5', '1']);
 const RESULT_VISIBILITIES = Object.freeze(['immediate', 'after_exam_ends', 'scheduled_date', 'manual']);
 const ACCESS_MODES = Object.freeze(['org_candidates', 'public', 'access_code']);
+const CERTIFICATE_THEMES = Object.freeze(['navy_gold', 'emerald_slate', 'royal_indigo']);
+const CERTIFICATE_CRITERIA = Object.freeze(['passed_only', 'all_submitted']);
 
 const sectionQuestionSchema = new mongoose.Schema(
   {
@@ -286,7 +288,7 @@ const examSchema = new mongoose.Schema(
       showExplanations: { type: Boolean, default: true },
       showCandidateResponses: { type: Boolean, default: true },
       allowMistakeAnalyser: { type: Boolean, default: true },
-      allowCertificate: { type: Boolean, default: false },
+      allowCertificate: { type: Boolean, default: true },
     },
 
     // Access & Attempts
@@ -324,6 +326,38 @@ const examSchema = new mongoose.Schema(
       disableCopyPaste: { type: Boolean, default: false },
       showCalculator: { type: Boolean, default: false },
     },
+
+    // Certificate Customization
+    certificate: {
+      criteria: {
+        type: String,
+        enum: CERTIFICATE_CRITERIA,
+        default: 'all_submitted',
+      },
+      title: {
+        type: String,
+        trim: true,
+        maxlength: 120,
+        default: 'Certificate of Achievement',
+      },
+      signatoryName: {
+        type: String,
+        trim: true,
+        maxlength: 100,
+        default: '',
+      },
+      signatoryTitle: {
+        type: String,
+        trim: true,
+        maxlength: 100,
+        default: 'Controller of Examinations',
+      },
+      theme: {
+        type: String,
+        enum: CERTIFICATE_THEMES,
+        default: 'navy_gold',
+      },
+    },
   },
   { timestamps: true }
 );
@@ -339,3 +373,5 @@ module.exports.MARKING_MODES = MARKING_MODES;
 module.exports.ROUND_SCORE_OPTIONS = ROUND_SCORE_OPTIONS;
 module.exports.RESULT_VISIBILITIES = RESULT_VISIBILITIES;
 module.exports.ACCESS_MODES = ACCESS_MODES;
+module.exports.CERTIFICATE_THEMES = CERTIFICATE_THEMES;
+module.exports.CERTIFICATE_CRITERIA = CERTIFICATE_CRITERIA;

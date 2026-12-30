@@ -8,6 +8,7 @@ const questionRoutes = require('../questions/routes/question.routes');
 const examAuthoringRoutes = require('../exam_authoring/routes/examAuthoring.routes');
 const examRunnerRoutes = require('../exam_runner/routes/examRunner.routes');
 const mistakeAnalyserRoutes = require('../mistake_analyser/routes/mistakeAnalyser.routes');
+const certificateRoutes = require('../certificates/routes/certificate.routes');
 
 const router = express.Router();
 
@@ -38,6 +39,9 @@ router.use('/', examRunnerRoutes);
 
 // Individual User Mistakes Analyser (/mistakes & /api/mistakes)
 router.use('/', mistakeAnalyserRoutes);
+
+// Verifiable Exam Certificates (/certificates & /verify)
+router.use('/', certificateRoutes);
 
 router.use('/', authRoutes);
 router.use('/', pageRoutes);

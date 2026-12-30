@@ -405,7 +405,40 @@
                 <label class="inline-flex items-center gap-2"><input type="checkbox" id="eb-res-expl" checked class="rounded border-slate-300 text-slate-900" /> Show Explanations</label>
                 <label class="inline-flex items-center gap-2"><input type="checkbox" id="eb-res-responses" checked class="rounded border-slate-300 text-slate-900" /> Show Candidate Responses</label>
                 <label class="inline-flex items-center gap-2"><input type="checkbox" id="eb-res-mistake" checked class="rounded border-slate-300 text-slate-900" /> Allow Mistake Analyser</label>
-                <label class="inline-flex items-center gap-2"><input type="checkbox" id="eb-res-cert" class="rounded border-slate-300 text-slate-900" /> Issue Certificate</label>
+                <label class="inline-flex items-center gap-2"><input type="checkbox" id="eb-res-cert" checked class="rounded border-slate-300 text-slate-900" /> Issue Certificate</label>
+              </div>
+
+              <div id="eb-cert-settings" class="hidden rounded-xl border border-amber-200/80 bg-amber-50/40 p-3.5 space-y-3 mt-2">
+                <p class="text-[11px] font-bold uppercase tracking-wider text-amber-900">Certificate Customization</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Award Criteria</label>
+                    <select id="eb-cert-criteria" class="w-full rounded-xl border-slate-200 bg-white text-xs">
+                      <option value="all_submitted">All Submitted Candidates (Passed &amp; Failed)</option>
+                      <option value="passed_only">Passed Candidates Only</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Certificate Theme</label>
+                    <select id="eb-cert-theme" class="w-full rounded-xl border-slate-200 bg-white text-xs">
+                      <option value="navy_gold">Classic Navy &amp; Gold</option>
+                      <option value="emerald_slate">Emerald &amp; Gold</option>
+                      <option value="royal_indigo">Royal Indigo</option>
+                    </select>
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Certificate Heading</label>
+                    <input type="text" id="eb-cert-title" value="Certificate of Achievement" maxlength="120" class="w-full rounded-xl border-slate-200 bg-white text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Signatory Name (Optional)</label>
+                    <input type="text" id="eb-cert-sig-name" placeholder="Defaults to Organization Name" maxlength="100" class="w-full rounded-xl border-slate-200 bg-white text-xs" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-semibold text-slate-700 mb-1">Signatory Title</label>
+                    <input type="text" id="eb-cert-sig-title" value="Controller of Examinations" maxlength="100" class="w-full rounded-xl border-slate-200 bg-white text-xs" />
+                  </div>
+                </div>
               </div>
             </div>
 

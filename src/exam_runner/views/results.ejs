@@ -14,8 +14,8 @@
   </div>
 
   <!-- KPI Strip (compact 4-col row on mobile) -->
-  <div class="grid grid-cols-4 gap-2.5 sm:gap-3.5">
-    <div class="rounded-2xl border border-slate-200/90 bg-white p-3 sm:p-4 shadow-xs overflow-hidden">
+  <div class="ep-stagger grid grid-cols-4 gap-2.5 sm:gap-3.5">
+    <div class="ep-card-lift rounded-2xl border border-slate-200/90 bg-white p-3 sm:p-4 shadow-xs overflow-hidden">
       <p class="text-[11px] font-medium text-slate-500 truncate">Submitted</p>
       <p id="res-kpi-total" class="mt-1 text-lg sm:text-2xl font-bold text-slate-900 tabular-nums"><%= resultsData.stats?.totalSubmitted || 0 %></p>
       <svg class="mt-1.5 h-3 w-full text-indigo-500/80" viewBox="0 0 80 14" fill="none"><path d="M2 12 L28 10 L54 6 L78 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -96,19 +96,23 @@
   </div>
 
   <!-- Pagination Footer -->
-  <div class="rounded-2xl border border-slate-200/90 bg-white px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-600 shadow-xs">
-    <span id="res-page-info">Showing 0 results</span>
-    <div class="flex items-center gap-2">
-      <button type="button" id="res-prev" class="rounded-full border border-slate-200 bg-white px-4 py-1.5 font-semibold hover:bg-slate-50 disabled:opacity-40" disabled>
-        ← Previous
+  <div class="rounded-2xl border border-slate-200/90 bg-white px-3.5 sm:px-4 py-2.5 flex items-center justify-between gap-3 text-[11px] sm:text-xs text-slate-500 shadow-2xs">
+    <span id="res-page-info" class="font-medium truncate">Showing 0 results</span>
+    <div class="inline-flex items-center gap-1.5 shrink-0">
+      <button type="button" id="res-prev" class="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed transition" disabled>
+        <i data-lucide="chevron-left" class="size-3.5"></i>
+        <span>Prev</span>
       </button>
-      <button type="button" id="res-next" class="rounded-full border border-slate-200 bg-white px-4 py-1.5 font-semibold hover:bg-slate-50 disabled:opacity-40" disabled>
-        Next →
+      <button type="button" id="res-next" class="inline-flex items-center gap-1 rounded-full bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-slate-800 disabled:bg-slate-100 disabled:text-slate-400 disabled:cursor-not-allowed transition" disabled>
+        <span>Next</span>
+        <i data-lucide="chevron-right" class="size-3.5"></i>
       </button>
     </div>
   </div>
 </div>
 
+<%- include('../../certificates/views/partials/certificate-modal') %>
+
 <%- include('../../../views/partials/app-end', {
-  pageScripts: ['/js/exam_runner/exam-results.js']
+  pageScripts: ['/js/exam_runner/exam-results.js', '/js/certificates/certificate-modal.js']
 }) %>

@@ -1,33 +1,42 @@
 <%- include('../../../views/partials/app-start') %>
 
-<div class="space-y-6">
-  <div class="ep-hero-gradient rounded-2xl p-5 sm:p-6 text-white shadow-sm flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-    <div class="min-w-0">
-      <div class="flex flex-wrap items-center gap-2 mb-2">
-        <span class="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-indigo-200 ring-1 ring-white/15">
-          Result Report
+<div class="space-y-4 sm:space-y-5">
+  <!-- Hero Report Banner -->
+  <div class="ep-hero-gradient rounded-2xl p-4 sm:p-6 text-white shadow-sm space-y-2.5">
+    <div class="flex items-center justify-between gap-2">
+      <a href="/exams/results" class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-300 hover:text-white transition">
+        <i data-lucide="arrow-left" class="size-3.5"></i>
+        <span>My Results</span>
+      </a>
+      <div class="flex items-center gap-1.5">
+        <span class="rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white">
+          Report
         </span>
         <% if (result.released && result.score) { %>
-          <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase <%= result.score.passed ? 'bg-emerald-400/20 text-emerald-200 ring-1 ring-emerald-300/35' : 'bg-rose-400/25 text-rose-200 ring-1 ring-rose-300/35' %>">
+          <span class="rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide <%= result.score.passed ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700' %>">
             <%= result.score.passed ? 'Passed' : 'Not Passed' %>
           </span>
         <% } %>
       </div>
-      <h1 class="text-xl sm:text-2xl font-bold tracking-tight text-white"><%= result.exam.title %></h1>
-      <p class="mt-1 text-xs text-slate-300">
-        Conducted by <%= result.exam.organizationName %> · Submitted <%= new Date(result.submittedAt).toLocaleString() %>
-      </p>
     </div>
-    <div class="flex flex-wrap items-center gap-2 shrink-0">
-      <a href="/exams/results" class="inline-flex items-center gap-1.5 rounded-xl bg-white/10 ring-1 ring-white/20 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 transition">
-        <i data-lucide="award" class="size-3.5"></i> My Results
-      </a>
-      <a href="/mistakes" class="inline-flex items-center gap-1.5 rounded-xl bg-amber-400/20 ring-1 ring-amber-300/35 px-3.5 py-2 text-xs font-semibold text-amber-100 hover:bg-amber-400/30 transition">
-        <i data-lucide="bar-chart-3" class="size-3.5"></i> Mistakes Analyser
-      </a>
-      <a href="/exams" class="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 hover:bg-slate-100 transition">
-        <i data-lucide="arrow-left" class="size-3.5"></i> Explore Exams
-      </a>
+
+    <div class="flex flex-wrap items-end justify-between gap-3">
+      <div class="min-w-0">
+        <h1 class="text-lg sm:text-2xl font-bold tracking-tight text-white leading-snug"><%= result.exam.title %></h1>
+        <p class="mt-1 text-xs text-slate-300">
+          <%= result.exam.organizationName %> &middot; <%= new Date(result.submittedAt).toLocaleString() %>
+        </p>
+      </div>
+      <% if (result.certificateEligible) { %>
+        <button
+          type="button"
+          data-open-cert-modal="<%= result.attemptId %>"
+          class="inline-flex items-center gap-1.5 shrink-0 rounded-full bg-amber-400 px-3.5 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-300 transition shadow-xs"
+        >
+          <i data-lucide="award" class="size-3.5"></i>
+          <span>View Certificate</span>
+        </button>
+      <% } %>
     </div>
   </div>
 
@@ -48,33 +57,33 @@
       </p>
     </div>
   <% } else { %>
-    <!-- Score Summary -->
+    <!-- Score Summary (4 compact cards in 1 row) -->
     <% if (result.score) { %>
-      <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <div class="rounded-2xl border border-slate-200 bg-white p-4">
-          <p class="text-[11px] font-medium text-slate-500">Score</p>
-          <p class="mt-1 text-2xl font-bold text-slate-900 tabular-nums"><%= result.score.obtained %> / <%= result.score.total %></p>
+      <div class="ep-stagger grid grid-cols-4 gap-2 sm:gap-3.5">
+        <div class="ep-card-lift rounded-2xl border border-slate-200/90 bg-white p-2.5 sm:p-4 shadow-xs">
+          <p class="text-[11px] font-medium text-slate-500 truncate">Score</p>
+          <p class="mt-1 text-base sm:text-2xl font-bold text-slate-900 tabular-nums"><span data-count-up><%= result.score.obtained %></span><span class="text-xs sm:text-sm font-medium text-slate-400">/<%= result.score.total %></span></p>
         </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-4">
-          <p class="text-[11px] font-medium text-slate-500">Percentage</p>
-          <p class="mt-1 text-2xl font-bold <%= result.score.passed ? 'text-emerald-600' : 'text-rose-600' %> tabular-nums"><%= result.score.percentage %>%</p>
+        <div class="ep-card-lift rounded-2xl border <%= result.score.passed ? 'border-emerald-200' : 'border-rose-200' %> bg-white p-2.5 sm:p-4 shadow-xs">
+          <p class="text-[11px] font-medium text-slate-500 truncate">Percent</p>
+          <p class="mt-1 text-base sm:text-2xl font-bold <%= result.score.passed ? 'text-emerald-600' : 'text-rose-600' %> tabular-nums" data-count-up><%= result.score.percentage %>%</p>
         </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-4">
-          <p class="text-[11px] font-medium text-slate-500">Status</p>
-          <p class="mt-1 text-xl font-bold <%= result.score.passed ? 'text-emerald-600' : 'text-rose-600' %>"><%= result.score.passed ? 'PASSED' : 'FAILED' %></p>
-        </div>
-        <div class="rounded-2xl border border-slate-200 bg-white p-4">
-          <p class="text-[11px] font-medium text-slate-500">Accuracy</p>
-          <p class="mt-1 text-sm font-bold text-slate-800">
-            <span class="text-emerald-600"><%= result.score.correctCount %> ✓</span> ·
-            <span class="text-rose-600"><%= result.score.incorrectCount %> ✗</span> ·
-            <span class="text-slate-400"><%= result.score.unattemptedCount %> –</span>
+        <div class="ep-card-lift rounded-2xl border border-slate-200/90 bg-white p-2.5 sm:p-4 shadow-xs">
+          <p class="text-[11px] font-medium text-slate-500 truncate">Accuracy</p>
+          <p class="mt-1 text-sm sm:text-xl font-bold tabular-nums whitespace-nowrap">
+            <span class="text-emerald-600"><%= result.score.correctCount %>✓</span>
+            <span class="text-rose-600 ml-1"><%= result.score.incorrectCount %>✗</span>
           </p>
         </div>
         <% if (result.rankInfo) { %>
-          <div class="rounded-2xl border border-slate-200 bg-white p-4">
-            <p class="text-[11px] font-medium text-slate-500">Rank &amp; %ile</p>
-            <p class="mt-1 text-lg font-bold text-indigo-600 tabular-nums">#<%= result.rankInfo.rank %> <span class="text-xs font-medium text-slate-500">(<%= result.rankInfo.percentile %>%ile)</span></p>
+          <div class="ep-card-lift rounded-2xl border border-indigo-200 bg-white p-2.5 sm:p-4 shadow-xs">
+            <p class="text-[11px] font-medium text-slate-500 truncate">Rank</p>
+            <p class="mt-1 text-base sm:text-2xl font-bold text-indigo-600 tabular-nums">#<%= result.rankInfo.rank %></p>
+          </div>
+        <% } else { %>
+          <div class="ep-card-lift rounded-2xl border border-indigo-200 bg-white p-2.5 sm:p-4 shadow-xs">
+            <p class="text-[11px] font-medium text-slate-500 truncate">Passing</p>
+            <p class="mt-1 text-base sm:text-2xl font-bold text-indigo-600 tabular-nums"><%= result.exam.passingPercentage %>%</p>
           </div>
         <% } %>
       </div>
@@ -86,20 +95,20 @@
         const mins = Math.floor((result.timeSpentSeconds || 0) / 60);
         const secs = (result.timeSpentSeconds || 0) % 60;
       %>
-      <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
-        <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span class="font-semibold text-slate-700">Question Breakdown (<%= totalQs %> questions)</span>
-          <span class="text-slate-500">Time Spent: <strong class="text-slate-900"><%= mins %>m <%= secs %>s</strong> · Passing: <strong class="text-slate-900"><%= result.exam.passingPercentage %>%</strong></span>
+      <div class="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-5 shadow-xs space-y-2.5">
+        <div class="flex items-center justify-between gap-2 text-xs">
+          <span class="font-bold text-slate-900">Breakdown (<%= totalQs %> Qs)</span>
+          <span class="text-slate-600 font-medium tabular-nums"><%= mins %>m <%= secs %>s · Pass: <%= result.exam.passingPercentage %>%</span>
         </div>
-        <div class="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden flex">
-          <div class="bg-emerald-500 h-full" style="width: <%= cPct %>%" title="Correct: <%= result.score.correctCount %>"></div>
-          <div class="bg-rose-500 h-full" style="width: <%= iPct %>%" title="Incorrect: <%= result.score.incorrectCount %>"></div>
-          <div class="bg-slate-300 h-full" style="width: <%= uPct %>%" title="Unattempted: <%= result.score.unattemptedCount %>"></div>
+        <div class="h-2 w-full rounded-full bg-slate-100 overflow-hidden flex">
+          <div class="bg-emerald-500 h-full transition-all" style="width: <%= cPct %>%" title="Correct: <%= result.score.correctCount %>"></div>
+          <div class="bg-rose-500 h-full transition-all" style="width: <%= iPct %>%" title="Incorrect: <%= result.score.incorrectCount %>"></div>
+          <div class="bg-slate-300 h-full transition-all" style="width: <%= uPct %>%" title="Unattempted: <%= result.score.unattemptedCount %>"></div>
         </div>
-        <div class="flex flex-wrap items-center gap-4 text-[11px] text-slate-600">
-          <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full bg-emerald-500"></span> Correct: <strong><%= result.score.correctCount %></strong> (<%= cPct %>%)</span>
-          <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full bg-rose-500"></span> Incorrect: <strong><%= result.score.incorrectCount %></strong> (<%= iPct %>%)</span>
-          <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full bg-slate-300"></span> Skipped: <strong><%= result.score.unattemptedCount %></strong> (<%= uPct %>%)</span>
+        <div class="flex items-center justify-between gap-2 text-xs text-slate-600 tabular-nums">
+          <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full bg-emerald-500"></span> Correct: <strong class="text-slate-900"><%= result.score.correctCount %></strong></span>
+          <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full bg-rose-500"></span> Wrong: <strong class="text-slate-900"><%= result.score.incorrectCount %></strong></span>
+          <span class="inline-flex items-center gap-1.5"><span class="size-2 rounded-full bg-slate-400"></span> Skip: <strong class="text-slate-900"><%= result.score.unattemptedCount %></strong></span>
         </div>
       </div>
     <% } %>
@@ -107,76 +116,87 @@
     <!-- Solution Review -->
     <% if (result.reviewQuestions && result.reviewQuestions.length > 0) { %>
       <div class="space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-sm font-bold text-slate-900">Detailed Review</h2>
-          <div id="res-review-filters" class="inline-flex items-center rounded-xl border border-slate-200 bg-white p-1 text-[11px]">
-            <button type="button" data-rf="all" class="rf-btn rounded-lg bg-slate-900 px-2.5 py-1 font-semibold text-white">All</button>
-            <button type="button" data-rf="correct" class="rf-btn rounded-lg px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900">Correct</button>
-            <button type="button" data-rf="incorrect" class="rf-btn rounded-lg px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900">Incorrect</button>
-            <button type="button" data-rf="unattempted" class="rf-btn rounded-lg px-2.5 py-1 font-medium text-slate-600 hover:text-slate-900">Skipped</button>
-          </div>
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-base sm:text-lg font-bold text-slate-900">Detailed Review</h2>
+          <span id="res-review-count" class="text-xs font-medium text-slate-500 tabular-nums">Showing <%= result.reviewQuestions.length %> items</span>
         </div>
-        <% result.reviewQuestions.forEach(function(q) {
-          const rfState = q.isCorrect === true ? 'correct' : q.isCorrect === false ? 'incorrect' : 'unattempted';
-        %>
-          <div data-review-card="<%= rfState %>" class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="font-bold text-slate-700">Question <%= q.index %></span>
-                <% if (q.pyq && q.pyq.isPyq) { %>
-                  <span class="rounded-md bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-800 ring-1 ring-orange-200">
-                    PYQ<%= q.pyq.label ? ` · ${q.pyq.label}` : '' %>
-                  </span>
-                <% } %>
-              </div>
-              <div class="flex items-center gap-2">
-                <span class="rounded-full px-2.5 py-0.5 text-[10px] font-semibold <%= q.isCorrect === true ? 'bg-emerald-50 text-emerald-700' : q.isCorrect === false ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-500' %>">
-                  <%= q.isCorrect === true ? 'Correct' : q.isCorrect === false ? 'Incorrect' : 'Unattempted' %> (<%= q.marksAwarded >= 0 ? `+${q.marksAwarded}` : q.marksAwarded %>)
+        <div id="res-review-filters" class="grid grid-cols-4 sm:inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white p-1 text-xs shadow-2xs">
+          <button type="button" data-rf="all" class="rf-btn rounded-full bg-slate-900 px-3 py-1.5 font-semibold text-white transition">All</button>
+          <button type="button" data-rf="correct" class="rf-btn rounded-full px-3 py-1.5 font-medium text-slate-600 hover:text-slate-900 transition">Correct</button>
+          <button type="button" data-rf="incorrect" class="rf-btn rounded-full px-3 py-1.5 font-medium text-slate-600 hover:text-slate-900 transition">Incorrect</button>
+          <button type="button" data-rf="unattempted" class="rf-btn rounded-full px-3 py-1.5 font-medium text-slate-600 hover:text-slate-900 transition">Skipped</button>
+        </div>
+        <div class="ep-stagger space-y-3.5">
+          <% result.reviewQuestions.forEach(function(q) {
+            const rfState = q.isCorrect === true ? 'correct' : q.isCorrect === false ? 'incorrect' : 'unattempted';
+            const cardBorder = q.isCorrect === true ? 'border-l-4 border-l-emerald-500' : q.isCorrect === false ? 'border-l-4 border-l-rose-500' : 'border-l-4 border-l-slate-300';
+          %>
+            <div data-review-card="<%= rfState %>" class="rounded-2xl border border-slate-200/90 <%= cardBorder %> bg-white p-4 sm:p-5 shadow-xs space-y-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="inline-flex items-center rounded-lg bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-800">Q<%= q.index %></span>
+                  <% if (q.pyq && q.pyq.isPyq) { %>
+                    <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-amber-200">
+                      PYQ<%= q.pyq.label ? ` · ${q.pyq.label}` : '' %>
+                    </span>
+                  <% } %>
+                </div>
+                <span class="rounded-full px-2.5 py-0.5 text-[11px] font-bold tabular-nums <%= q.isCorrect === true ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200' : q.isCorrect === false ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-200' : 'bg-slate-100 text-slate-600' %>">
+                  <%= q.isCorrect === true ? 'Correct' : q.isCorrect === false ? 'Incorrect' : 'Skipped' %> (<%= q.marksAwarded >= 0 ? `+${q.marksAwarded}` : q.marksAwarded %>)
                 </span>
               </div>
+
+              <div class="prose prose-sm max-w-none text-slate-900 leading-relaxed"><%- q.stemHtml %></div>
+
+              <% if (q.options && q.options.length > 0) { %>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+                  <% q.options.forEach(function(opt) {
+                    const wasPicked = (q.selectedOptionKeys || []).includes(opt.key);
+                    const isRight = opt.isCorrect === true;
+                    let cls = 'border-slate-200 bg-white text-slate-700';
+                    if (isRight) cls = 'border-emerald-400 bg-emerald-50/80 text-emerald-950 font-semibold';
+                    else if (wasPicked && opt.isCorrect === false) cls = 'border-rose-300 bg-rose-50/80 text-rose-950';
+                  %>
+                    <div class="rounded-xl border px-3 py-2.5 flex items-start justify-between gap-2.5 <%= cls %>">
+                      <span class="min-w-0 leading-snug"><strong class="mr-1"><%= opt.key %>.</strong> <%- opt.textHtml %></span>
+                      <% if (wasPicked || isRight) { %>
+                        <span class="shrink-0 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase <%= isRight ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white' %>">
+                          <%= wasPicked && isRight ? 'Your Pick ✓' : isRight ? 'Answer' : 'Your Pick' %>
+                        </span>
+                      <% } %>
+                    </div>
+                  <% }); %>
+                </div>
+              <% } else if (q.type === 'numerical' || q.type === 'short_answer') { %>
+                <div class="rounded-xl border border-slate-200/80 bg-slate-50/80 p-3 text-xs space-y-1">
+                  <% if (result.rules.showCandidateResponses) { %>
+                    <p>Your Answer: <strong class="text-slate-900"><%= q.type === 'numerical' ? (q.numericAnswer ?? '—') : (q.textAnswer || '—') %></strong></p>
+                  <% } %>
+                  <% if (result.rules.showCorrectAnswers && q.correctAnswer) { %>
+                    <p class="text-emerald-700">Correct Answer: <strong><%= q.type === 'numerical' ? q.correctAnswer.numericValue : (q.correctAnswer.textAnswers || []).join(' | ') %></strong></p>
+                  <% } %>
+                </div>
+              <% } %>
+
+              <% if (q.explanationHtml) { %>
+                <div class="rounded-xl border border-indigo-100 border-l-4 border-l-indigo-500 bg-indigo-50/50 p-3.5 text-xs text-slate-700 space-y-1">
+                  <p class="font-bold text-indigo-950 inline-flex items-center gap-1.5">
+                    <i data-lucide="lightbulb" class="size-3.5 text-indigo-600"></i>
+                    Explanation
+                  </p>
+                  <div class="leading-relaxed"><%- q.explanationHtml %></div>
+                </div>
+              <% } %>
             </div>
-
-            <div class="prose prose-sm max-w-none text-slate-900"><%- q.stemHtml %></div>
-
-            <% if (q.options && q.options.length > 0) { %>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
-                <% q.options.forEach(function(opt) {
-                  const wasPicked = (q.selectedOptionKeys || []).includes(opt.key);
-                  const isRight = opt.isCorrect === true;
-                  let cls = 'border-slate-200 bg-white text-slate-700';
-                  if (isRight) cls = 'border-emerald-400 bg-emerald-50 text-emerald-900 font-semibold';
-                  else if (wasPicked && opt.isCorrect === false) cls = 'border-rose-300 bg-rose-50 text-rose-900';
-                %>
-                  <div class="rounded-xl border px-3 py-2 flex items-center justify-between gap-2 <%= cls %>">
-                    <span><strong><%= opt.key %>.</strong> <%- opt.textHtml %></span>
-                    <% if (wasPicked) { %><span class="text-[10px] uppercase font-bold">Your pick</span><% } %>
-                  </div>
-                <% }); %>
-              </div>
-            <% } else if (q.type === 'numerical' || q.type === 'short_answer') { %>
-              <div class="rounded-xl bg-slate-50 p-3 text-xs space-y-1">
-                <% if (result.rules.showCandidateResponses) { %>
-                  <p>Your Answer: <strong><%= q.type === 'numerical' ? (q.numericAnswer ?? '—') : (q.textAnswer || '—') %></strong></p>
-                <% } %>
-                <% if (result.rules.showCorrectAnswers && q.correctAnswer) { %>
-                  <p class="text-emerald-700">Correct Answer: <strong><%= q.type === 'numerical' ? q.correctAnswer.numericValue : (q.correctAnswer.textAnswers || []).join(' | ') %></strong></p>
-                <% } %>
-              </div>
-            <% } %>
-
-            <% if (q.explanationHtml) { %>
-              <div class="rounded-xl bg-indigo-50/50 border border-indigo-100 p-3 text-xs text-slate-700">
-                <p class="font-bold text-indigo-950 mb-1">Explanation</p>
-                <div><%- q.explanationHtml %></div>
-              </div>
-            <% } %>
-          </div>
-        <% }); %>
+          <% }); %>
+        </div>
       </div>
     <% } %>
   <% } %>
 </div>
 
+<%- include('../../certificates/views/partials/certificate-modal') %>
+
 <%- include('../../../views/partials/app-end', {
-  pageScripts: ['/js/exam_runner/exam-result.js']
+  pageScripts: ['/js/exam_runner/exam-result.js', '/js/certificates/certificate-modal.js']
 }) %>

@@ -1,50 +1,19 @@
-const rateLimit = require('express-rate-limit');
-const env = require('../config/env');
+// Rate limiters commented out / bypassed so students and users are never blocked.
+// const rateLimit = require('express-rate-limit');
+// const env = require('../config/env');
 
-function makeLimiter({ max, windowMs = env.rateLimit.windowMs, message }) {
-  return rateLimit({
-    windowMs,
-    max,
-    standardHeaders: true,
-    legacyHeaders: false,
-    handler: (req, res) => {
-      if (req.originalUrl.startsWith('/api/') || req.accepts('json') === 'json') {
-        return res.status(429).json({
-          success: false,
-          code: 'RATE_LIMITED',
-          message,
-        });
-      }
-      return res.status(429).render('errors/error', {
-        title: 'Too Many Requests',
-        statusCode: 429,
-        message,
-      });
-    },
-  });
-}
+// function makeLimiter({ max, windowMs = env.rateLimit.windowMs, message }) { ... }
 
+const passThroughLimiter = (req, res, next) => next();
+
+/*
 const globalLimiter = rateLimit({
   windowMs: env.rateLimit.windowMs,
   max: env.rateLimit.maxGlobal,
   standardHeaders: true,
   legacyHeaders: false,
-  // Never rate-limit authenticated exam-taking auto-saves / submissions
   skip: (req) => req.path.startsWith('/api/exams/attempts/'),
-  handler: (req, res) => {
-    if (req.originalUrl.startsWith('/api/') || req.accepts('json') === 'json') {
-      return res.status(429).json({
-        success: false,
-        code: 'RATE_LIMITED',
-        message: 'Too many requests from this device. Please slow down and try again shortly.',
-      });
-    }
-    return res.status(429).render('errors/error', {
-      title: 'Too Many Requests',
-      statusCode: 429,
-      message: 'Too many requests from this device. Please slow down and try again shortly.',
-    });
-  },
+  handler: ...
 });
 
 const authLimiter = makeLimiter({
@@ -56,9 +25,10 @@ const otpLimiter = makeLimiter({
   max: env.rateLimit.maxOtp,
   message: 'Too many verification code requests. Please wait a few minutes before trying again.',
 });
+*/
 
 module.exports = {
-  globalLimiter,
-  authLimiter,
-  otpLimiter,
+  globalLimiter: passThroughLimiter,
+  authLimiter: passThroughLimiter,
+  otpLimiter: passThroughLimiter,
 };

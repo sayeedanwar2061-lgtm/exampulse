@@ -875,6 +875,12 @@ async function getAttemptResult(userId, attemptId) {
     });
   }
 
+  const certEnabled = Boolean(rr.allowCertificate);
+  const certCriteria = exam.certificate?.criteria || 'all_submitted';
+  const certificateEligible = Boolean(
+    released && certEnabled && (certCriteria === 'all_submitted' || attempt.score?.passed)
+  );
+
   return {
     attemptId: attempt._id.toString(),
     exam: {
@@ -888,6 +894,7 @@ async function getAttemptResult(userId, attemptId) {
     submittedAt: attempt.submittedAt,
     timeSpentSeconds: attempt.timeSpentSeconds,
     released,
+    certificateEligible,
     resultVisibility: rr.visibility || 'after_exam_ends',
     publishAt: rr.publishAt || null,
     rules: {
@@ -914,7 +921,7 @@ async function listUserResults(userId, query = {}) {
   })
     .sort({ submittedAt: -1, createdAt: -1 })
     .select('exam organization attemptNumber status submittedAt timeSpentSeconds score')
-    .populate('exam', 'title examType status timing resultRules')
+    .populate('exam', 'title examType status timing resultRules certificate')
     .populate('organization', 'fullName organization.name organization.isBlueTickVerified')
     .lean();
 
@@ -930,6 +937,11 @@ async function listUserResults(userId, query = {}) {
     const pct = showScore ? Number(att.score?.percentage ?? 0) : null;
     const passed = showScore ? Boolean(att.score?.passed) : null;
     const outcome = !released ? 'pending' : passed ? 'passed' : 'failed';
+    const certEnabled = Boolean(exam.resultRules?.allowCertificate);
+    const certCriteria = exam.certificate?.criteria || 'all_submitted';
+    const certificateEligible = Boolean(
+      released && certEnabled && (certCriteria === 'all_submitted' || att.score?.passed)
+    );
 
     if (showScore) {
       releasedScoreCount += 1;
@@ -954,6 +966,7 @@ async function listUserResults(userId, query = {}) {
       released,
       showScore,
       outcome,
+      certificateEligible,
       score: showScore ? att.score : null,
     };
   });

@@ -123,6 +123,7 @@
                 <div class="flex flex-wrap items-center gap-1.5">
                   ${outcomeBadge}
                   <span class="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase text-indigo-700 ring-1 ring-indigo-200/70">${escapeHtml(shortExamType(r.examType))}</span>
+                  ${r.certificateEligible ? `<button type="button" data-open-cert-modal="${escapeHtml(r.id)}" class="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800 ring-1 ring-amber-200/80 hover:bg-amber-100 transition">Certificate</button>` : ''}
                   <span class="text-[11px] font-medium text-slate-400 tabular-nums">${escapeHtml(formatShortMonthDay(r.submittedAt))}</span>
                 </div>
               </div>

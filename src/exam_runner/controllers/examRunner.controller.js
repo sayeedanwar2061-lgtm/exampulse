@@ -42,7 +42,7 @@ const renderAttemptResult = asyncHandler(async (req, res) => {
   );
   return res.render('exam_runner/views/result', {
     title: `Result · ${result.exam.title}`,
-    activeNav: 'exams',
+    activeNav: 'results',
     result,
     flash: {},
   });

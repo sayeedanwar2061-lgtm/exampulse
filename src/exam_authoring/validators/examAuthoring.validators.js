@@ -7,6 +7,8 @@ const {
   ROUND_SCORE_OPTIONS,
   RESULT_VISIBILITIES,
   ACCESS_MODES,
+  CERTIFICATE_THEMES,
+  CERTIFICATE_CRITERIA,
 } = require('../models/Exam');
 
 const objectIdRegex = /^[0-9a-fA-F]{24}$/;
@@ -72,7 +74,7 @@ const resultRulesSchema = z.object({
   showExplanations: z.boolean().default(true),
   showCandidateResponses: z.boolean().default(true),
   allowMistakeAnalyser: z.boolean().default(true),
-  allowCertificate: z.boolean().default(false),
+  allowCertificate: z.boolean().default(true),
 });
 
 const accessSchema = z.object({
@@ -87,6 +89,14 @@ const integritySchema = z.object({
   tabSwitchLimit: z.coerce.number().int().min(0).max(50).default(0),
   disableCopyPaste: z.boolean().default(false),
   showCalculator: z.boolean().default(false),
+});
+
+const certificateSchema = z.object({
+  criteria: z.enum(CERTIFICATE_CRITERIA).default('all_submitted'),
+  title: z.string().trim().max(120).optional().default('Certificate of Achievement'),
+  signatoryName: z.string().trim().max(100).optional().default(''),
+  signatoryTitle: z.string().trim().max(100).optional().default('Controller of Examinations'),
+  theme: z.enum(CERTIFICATE_THEMES).default('navy_gold'),
 });
 
 function validateExamRules(data, ctx) {
@@ -153,6 +163,7 @@ const baseExamSchema = z.object({
   resultRules: resultRulesSchema.default({}),
   access: accessSchema.default({}),
   integrity: integritySchema.default({}),
+  certificate: certificateSchema.default({}),
 });
 
 const createExamSchema = baseExamSchema.superRefine(validateExamRules);

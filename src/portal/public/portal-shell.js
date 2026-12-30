@@ -88,8 +88,105 @@
     applyActive();
   }
 
+  function prefersReducedMotion() {
+    return window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
+  function initKpiCounters() {
+    if (prefersReducedMotion()) return;
+    const targets = document.querySelectorAll(
+      '#ex-kpi-total, #ex-kpi-live, #ex-kpi-upcoming, #ex-kpi-progress, #res-kpi-total, #res-kpi-passed, #res-kpi-avg, #res-kpi-best, #ma-kpi-acc, #ma-kpi-wrong, #ma-kpi-skip, #ma-kpi-weak, [data-count-up]'
+    );
+    targets.forEach((el) => {
+      const raw = (el.textContent || '').trim();
+      const match = raw.match(/^(-?\d+(?:\.\d+)?)(%?)$/);
+      if (!match) return;
+      const end = Number(match[1]);
+      const suffix = match[2] || '';
+      if (!Number.isFinite(end) || end === 0) return;
+
+      const decimals = (match[1].split('.')[1] || '').length;
+      const duration = 380;
+      const startTs = performance.now();
+
+      function tick(now) {
+        const t = Math.min(1, (now - startTs) / duration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        const current = end * eased;
+        el.textContent = (decimals > 0 ? current.toFixed(decimals) : Math.round(current)) + suffix;
+        if (t < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          el.textContent = raw;
+        }
+      }
+      requestAnimationFrame(tick);
+    });
+  }
+
+  function initStaggerObserver() {
+    if (prefersReducedMotion() || typeof MutationObserver === 'undefined') return;
+    const containers = ['ex-lobby-grid', 'res-list', 'ma-nodes-list', 'ma-mistakes-list', 'er-list'];
+    containers.forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('ep-stagger');
+      const obs = new MutationObserver(() => {
+        el.classList.remove('ep-stagger');
+        void el.offsetWidth;
+        el.classList.add('ep-stagger');
+      });
+      obs.observe(el, { childList: true });
+    });
+  }
+
+  function initLinkPrefetch() {
+    const conn = navigator.connection;
+    if (conn && (conn.saveData || conn.effectiveType === '2g')) return;
+    const prefetched = new Set();
+
+    function prefetch(link) {
+      if (!link || !link.href) return;
+      try {
+        const url = new URL(link.href, window.location.href);
+        if (url.origin !== window.location.origin) return;
+        if (url.pathname === window.location.pathname && url.search === window.location.search) return;
+        if (url.pathname.includes('/attempt/') || url.pathname === '/logout') return;
+        if (prefetched.has(url.href)) return;
+        prefetched.add(url.href);
+        const hint = document.createElement('link');
+        hint.rel = 'prefetch';
+        hint.as = 'document';
+        hint.href = url.href;
+        document.head.appendChild(hint);
+      } catch {
+        // ignore invalid URLs
+      }
+    }
+
+    document.addEventListener(
+      'pointerenter',
+      (e) => {
+        const link = e.target.closest('a[href]');
+        if (link) prefetch(link);
+      },
+      true
+    );
+    document.addEventListener(
+      'touchstart',
+      (e) => {
+        const link = e.target.closest('a[href]');
+        if (link) prefetch(link);
+      },
+      { passive: true }
+    );
+  }
+
   document.addEventListener('DOMContentLoaded', () => {
     initMobileSheet();
     initHashNavHighlight();
+    initKpiCounters();
+    initStaggerObserver();
+    initLinkPrefetch();
   });
 })();

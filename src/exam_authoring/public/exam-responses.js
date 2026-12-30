@@ -153,6 +153,11 @@
                   <div class="text-base font-bold text-slate-900">${esc(sc.obtained ?? 0)} <span class="text-xs font-medium text-slate-400">/ ${esc(sc.total ?? 0)}</span></div>
                   <div class="text-xs font-semibold ${sc.passed ? 'text-emerald-600' : 'text-slate-500'}">${esc(sc.percentage ?? 0)}%</div>
                 </div>
+                ${
+                  a.status !== 'in_progress'
+                    ? `<button type="button" data-open-cert-modal="${esc(a.id)}" class="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100">Certificate</button>`
+                    : ''
+                }
                 <button
                   type="button"
                   data-er-view="${esc(a.id)}"
@@ -208,6 +213,7 @@
     if (!els.modal) return;
     els.modal.classList.remove('hidden');
     els.modal.classList.add('flex');
+    document.body.classList.add('overflow-hidden');
     els.modalBody.innerHTML = '<div class="py-10 text-center text-xs text-slate-500">Loading answer sheet...</div>';
     els.modalSummary.innerHTML = '';
 
@@ -218,24 +224,52 @@
       const data = json.data || json;
 
       els.modalTitle.textContent = `${data.candidateName || 'Candidate'} — Answer Sheet`;
-      els.modalSub.textContent = `${data.candidateEmail || ''} · ${formatDate(data.submittedAt)} · Time: ${formatDuration(data.timeSpentSeconds)}`;
+      els.modalSub.textContent = `${data.candidateEmail || ''} · ${data.status === 'in_progress' ? 'In Progress' : formatDate(data.submittedAt)} · Time: ${formatDuration(data.timeSpentSeconds)}`;
 
       const sc = data.score || {};
+      const resultHtml =
+        data.status === 'in_progress'
+          ? '<strong class="text-sky-600">In Progress</strong>'
+          : `<strong class="${sc.passed ? 'text-emerald-600' : 'text-rose-600'}">${sc.passed ? 'Passed' : 'Failed'}</strong>`;
       els.modalSummary.innerHTML = `
         <div class="flex flex-wrap items-center gap-4 text-xs">
           <span>Score: <strong class="text-slate-900">${esc(sc.obtained ?? 0)} / ${esc(sc.total ?? 0)}</strong> (${esc(sc.percentage ?? 0)}%)</span>
-          <span>Result: <strong class="${sc.passed ? 'text-emerald-600' : 'text-rose-600'}">${sc.passed ? 'Passed' : 'Failed'}</strong></span>
+          <span>Result: ${resultHtml}</span>
           <span>Questions: <strong class="text-slate-900">${(data.questions || []).length}</strong></span>
+          ${
+            data.status !== 'in_progress'
+              ? `<span class="tabular-nums"><strong class="text-emerald-600">${sc.correctCount ?? 0}✓</strong> · <strong class="text-rose-600">${sc.incorrectCount ?? 0}✗</strong> · <strong class="text-slate-500">${sc.unattemptedCount ?? 0}–</strong></span>`
+              : ''
+          }
         </div>
       `;
 
       els.modalBody.innerHTML = (data.questions || [])
         .map((q) => {
-          const badge = q.isCorrect
-            ? '<span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Correct</span>'
-            : (q.selectedOptionKeys && q.selectedOptionKeys.length) || q.numericAnswer !== null || q.textAnswer
-              ? '<span class="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">Incorrect</span>'
-              : '<span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">Skipped</span>';
+          const hasAttempt =
+            (Array.isArray(q.selectedOptionKeys) && q.selectedOptionKeys.length > 0) ||
+            (q.numericAnswer !== null && q.numericAnswer !== undefined) ||
+            Boolean(String(q.textAnswer || '').trim());
+
+          const badge =
+            q.isCorrect === true
+              ? '<span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">Correct</span>'
+              : q.isCorrect === false
+                ? '<span class="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">Incorrect</span>'
+                : hasAttempt
+                  ? '<span class="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-700">Answered</span>'
+                  : '<span class="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600">Skipped</span>';
+
+          const candAnsDisplay =
+            q.numericAnswer !== null && q.numericAnswer !== undefined
+              ? String(q.numericAnswer)
+              : String(q.textAnswer || '').trim() || '—';
+          const correctAnsDisplay =
+            q.type === 'numerical'
+              ? q.correctAnswer?.numericValue ?? '—'
+              : Array.isArray(q.correctAnswer?.textAnswers) && q.correctAnswer.textAnswers.length
+                ? q.correctAnswer.textAnswers.join(' | ')
+                : '—';
 
           const optsHtml = (q.options || []).length
             ? `<div class="mt-2 space-y-1.5">${q.options
@@ -248,7 +282,7 @@
                   return `
                     <div class="flex items-start justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${cls}">
                       <div><strong class="mr-1.5">${esc(opt.key)}.</strong>${opt.textHtml || ''}</div>
-                      <div class="shrink-0 text-[11px] font-semibold">
+                      <div class="shrink-0 text-[11px] font-semibold whitespace-nowrap">
                         ${isSel ? '<span class="mr-1.5 text-indigo-700">[Selected]</span>' : ''}
                         ${isCorr ? '<span class="text-emerald-700">[Correct]</span>' : ''}
                       </div>
@@ -256,9 +290,14 @@
                   `;
                 })
                 .join('')}</div>`
-            : `<div class="mt-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700">
-                Candidate Answer: <strong>${esc(q.numericAnswer ?? q.textAnswer ?? '—')}</strong>
+            : `<div class="mt-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-700 space-y-1">
+                <div>Candidate Answer: <strong>${esc(candAnsDisplay)}</strong></div>
+                <div class="text-emerald-700">Correct Answer: <strong>${esc(correctAnsDisplay)}</strong></div>
               </div>`;
+
+          const explHtml = q.explanationHtml
+            ? `<div class="mt-2.5 rounded-lg border border-indigo-100 bg-indigo-50/50 px-3 py-2 text-xs text-slate-700"><strong class="text-indigo-900 block mb-0.5">Explanation</strong>${q.explanationHtml}</div>`
+            : '';
 
           return `
             <div class="rounded-xl border border-slate-200 p-4">
@@ -268,14 +307,16 @@
                   <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] uppercase text-slate-600">${esc(q.difficulty || 'medium')}</span>
                   ${badge}
                 </div>
-                <div class="text-xs font-semibold text-slate-600">Marks: ${esc(q.marksAwarded ?? 0)} / ${esc(q.marks ?? 0)}</div>
+                <div class="text-xs font-semibold text-slate-600">Marks: ${esc(q.marksAwarded ?? 0)} / ${esc(q.marks ?? 0)} · Time: ${esc(formatDuration(q.timeSpentSeconds))}</div>
               </div>
               <div class="prose prose-sm mt-2 max-w-none text-slate-800">${q.stemHtml || ''}</div>
               ${optsHtml}
+              ${explHtml}
             </div>
           `;
         })
         .join('');
+      if (window.lucide) window.lucide.createIcons();
     } catch (_) {
       els.modalBody.innerHTML = '<div class="py-10 text-center text-xs text-rose-600">Could not load candidate answer sheet.</div>';
     }
@@ -285,7 +326,14 @@
     if (!els.modal) return;
     els.modal.classList.add('hidden');
     els.modal.classList.remove('flex');
+    document.body.classList.remove('overflow-hidden');
   }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && els.modal && !els.modal.classList.contains('hidden')) {
+      closeModal();
+    }
+  });
 
   let searchTimer = null;
   els.search?.addEventListener('input', () => {

@@ -12,6 +12,7 @@
 @source "./exam_authoring/**/*.{ejs,js}";
 @source "./exam_runner/**/*.{ejs,js}";
 @source "./mistake_analyser/**/*.{ejs,js}";
+@source "./certificates/**/*.{ejs,js}";
 
 @plugin "@tailwindcss/forms";
 
@@ -148,7 +149,141 @@ select:focus {
   display: none;
 }
 
+/* Native smooth cross-document page fade where supported */
+@view-transition {
+  navigation: auto;
+}
+
+/* GPU-only micro-interactions & page/card entrance */
+@keyframes ep-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+main > section,
+main > div {
+  animation: ep-enter 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ep-stagger > * {
+  animation: ep-enter 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.ep-stagger > *:nth-child(1) { animation-delay: 0ms; }
+.ep-stagger > *:nth-child(2) { animation-delay: 35ms; }
+.ep-stagger > *:nth-child(3) { animation-delay: 70ms; }
+.ep-stagger > *:nth-child(4) { animation-delay: 105ms; }
+.ep-stagger > *:nth-child(5) { animation-delay: 140ms; }
+.ep-stagger > *:nth-child(6) { animation-delay: 175ms; }
+.ep-stagger > *:nth-child(n+7) { animation-delay: 200ms; }
+
+/* Tactile GPU press feedback on interactive buttons and pill links */
+button:not(:disabled):active,
+a[href].rounded-xl:active,
+a[href].rounded-full:active,
+[data-bottom-nav]:active,
+[data-mobile-sheet-open]:active {
+  transform: scale(0.97);
+}
+button,
+a[href].rounded-xl,
+a[href].rounded-full,
+[data-bottom-nav],
+[data-mobile-sheet-open] {
+  transition: transform 110ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 180ms ease, opacity 150ms ease;
+}
+
+/* Gentle hover lift for interactive KPI/stat cards */
+.ep-card-lift {
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms ease, border-color 180ms ease;
+}
+@media (hover: hover) {
+  .ep-card-lift:hover {
+    transform: translate3d(0, -2px, 0);
+  }
+}
+
+/* Smooth animated sheet slide-up */
+@keyframes ep-sheet-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 24px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+#mobile-account-sheet:not(.hidden) > div:last-child {
+  animation: ep-sheet-up 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+/* Certificate Print-to-PDF Styles (A4 Landscape crisp export) */
+@page {
+  size: A4 landscape;
+  margin: 8mm;
+}
+@media print {
+  body {
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .cert-no-print {
+    display: none !important;
+  }
+  .cert-print-wrap {
+    padding: 0 !important;
+    margin: 0 !important;
+    max-width: 100% !important;
+  }
+  .cert-sheet {
+    box-shadow: none !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  body.cert-modal-printing > *:not(#cert-modal) {
+    display: none !important;
+  }
+  body.cert-modal-printing #cert-modal {
+    position: static !important;
+    inset: auto !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+  body.cert-modal-printing #cert-modal-dialog {
+    max-height: none !important;
+    max-width: 100% !important;
+    box-shadow: none !important;
+    border: none !important;
+    overflow: visible !important;
+  }
+  body.cert-modal-printing #cert-modal-body {
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .skeleton { animation: none; }
   #global-progress-bar { transition: none; }
+  main > section,
+  main > div,
+  .ep-stagger > *,
+  #mobile-account-sheet:not(.hidden) > div:last-child {
+    animation: none !important;
+  }
+  button:not(:disabled):active,
+  a[href].rounded-xl:active,
+  a[href].rounded-full:active,
+  .ep-card-lift:hover {
+    transform: none !important;
+  }
 }

@@ -577,10 +577,10 @@ async function listExamResponsesForOrg(orgId, examId, query = {}) {
     };
   });
 
-  const search = String(query.search || '').trim().toLowerCase();
+  const search = String(query.search || query.q || '').trim().toLowerCase();
   const statusFilter = query.status || 'all';
-  const outcomeFilter = query.outcome || 'all';
-  const sortMode = query.sort || 'score_desc';
+  const outcomeFilter = query.outcome || query.passed || 'all';
+  const sortMode = query.sort || 'recent';
 
   let filtered = mapped.filter((r) => {
     if (statusFilter !== 'all' && r.status !== statusFilter) return false;
@@ -592,12 +592,14 @@ async function listExamResponsesForOrg(orgId, examId, query = {}) {
     return true;
   });
 
-  if (sortMode === 'score_asc') {
+  if (sortMode === 'score_desc') {
+    filtered = filtered.slice().sort((a, b) => (b.score?.obtained ?? 0) - (a.score?.obtained ?? 0));
+  } else if (sortMode === 'score_asc') {
     filtered = filtered.slice().sort((a, b) => (a.score?.obtained ?? 0) - (b.score?.obtained ?? 0));
-  } else if (sortMode === 'recent') {
-    filtered = filtered.slice().sort((a, b) => new Date(b.submittedAt || b.startedAt) - new Date(a.submittedAt || a.startedAt));
   } else if (sortMode === 'time_asc') {
     filtered = filtered.slice().sort((a, b) => a.timeSpentSeconds - b.timeSpentSeconds);
+  } else {
+    filtered = filtered.slice().sort((a, b) => new Date(b.submittedAt || b.startedAt) - new Date(a.submittedAt || a.startedAt));
   }
 
   const total = filtered.length;
@@ -641,27 +643,33 @@ async function getExamAttemptDetailForOrg(orgId, examId, attemptId) {
     .lean();
   if (!attempt) throw new ApiError(404, 'Attempt not found.');
 
-  const qIds = (attempt.responses || []).map((r) => r.question);
+  const qIds = (attempt.responses || []).map((r) => r.question).filter(Boolean);
   const qDocs = await Question.find({ _id: { $in: qIds } })
-    .select('_id type difficulty stemHtml options correctAnswer')
+    .select('_id type difficulty stemHtml options correctAnswer explanationHtml')
     .lean();
   const qMap = new Map(qDocs.map((q) => [q._id.toString(), q]));
 
   const questions = (attempt.responses || []).map((r, idx) => {
-    const q = qMap.get(r.question.toString());
+    const q = r.question ? qMap.get(r.question.toString()) : null;
+    const correctKeys = Array.isArray(q?.correctAnswer?.optionKeys) ? q.correctAnswer.optionKeys : [];
     return {
       index: idx + 1,
       type: q?.type || 'mcq_single',
       difficulty: q?.difficulty || 'medium',
       stemHtml: q?.stemHtml || '<p>Question unavailable</p>',
-      options: (q?.options || []).map((o) => ({ key: o.key, textHtml: o.textHtml, isCorrect: Boolean(o.isCorrect) })),
+      options: (q?.options || []).map((o) => ({
+        key: o.key,
+        textHtml: o.textHtml,
+        isCorrect: Boolean(o.isCorrect || correctKeys.includes(o.key)),
+      })),
       correctAnswer: q?.correctAnswer || {},
+      explanationHtml: q?.explanationHtml || '',
       selectedOptionKeys: r.selectedOptionKeys || [],
       numericAnswer: r.numericAnswer ?? null,
       textAnswer: r.textAnswer || '',
-      isCorrect: r.isCorrect,
-      marks: r.marks,
-      marksAwarded: r.marksAwarded,
+      isCorrect: r.isCorrect ?? null,
+      marks: r.marks ?? 0,
+      marksAwarded: r.marksAwarded ?? 0,
       timeSpentSeconds: r.timeSpentSeconds || 0,
     };
   });
