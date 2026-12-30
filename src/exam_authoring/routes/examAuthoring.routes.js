@@ -14,6 +14,7 @@ const router = express.Router();
 const pages = express.Router();
 pages.use(requireAuth, requireAccountType(ACCOUNT_TYPES.ORGANIZATION));
 pages.get('/exams', controller.renderOrgExamsWorkspace);
+pages.get('/exams/:id/responses', controller.renderExamResponses);
 
 router.use('/org', pages);
 
@@ -27,6 +28,8 @@ api.get('/pickable-questions', controller.listPickableQuestions);
 api.get('/', controller.listExams);
 api.post('/', validate(schemas.createExamSchema), controller.createExam);
 api.get('/:id', controller.getExam);
+api.get('/:id/responses', controller.listExamResponses);
+api.get('/:id/responses/:attemptId', controller.getExamAttemptDetail);
 api.patch('/:id', validate(schemas.updateExamSchema), controller.updateExam);
 api.patch('/:id/status', validate(schemas.updateExamStatusSchema), controller.changeExamStatus);
 api.post('/:id/duplicate', controller.duplicateExam);

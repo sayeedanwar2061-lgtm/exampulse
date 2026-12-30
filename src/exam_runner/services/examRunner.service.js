@@ -545,20 +545,36 @@ async function saveAttemptAnswer(userId, attemptId, data) {
     throw new ApiError(409, 'Time expired. Your exam was auto-submitted.', { code: 'TIME_EXPIRED' });
   }
 
-  const resp = attempt.responses.find((r) => r.question.toString() === String(data.questionId));
-  if (!resp) throw new ApiError(404, 'Question not in this attempt.');
-
-  if (data.selectedOptionKeys !== undefined) resp.selectedOptionKeys = data.selectedOptionKeys;
+  const setFields = {};
+  if (data.selectedOptionKeys !== undefined) setFields['responses.$.selectedOptionKeys'] = data.selectedOptionKeys;
   if (data.numericAnswer !== undefined) {
-    resp.numericAnswer =
+    setFields['responses.$.numericAnswer'] =
       data.numericAnswer === '' || data.numericAnswer === null ? null : Number(data.numericAnswer);
   }
-  if (data.textAnswer !== undefined) resp.textAnswer = data.textAnswer;
-  if (data.markedForReview !== undefined) resp.markedForReview = data.markedForReview;
-  if (data.visited !== undefined) resp.visited = data.visited;
-  if (data.timeDeltaSeconds) resp.timeSpentSeconds += Number(data.timeDeltaSeconds);
+  if (data.textAnswer !== undefined) setFields['responses.$.textAnswer'] = data.textAnswer;
+  if (data.markedForReview !== undefined) setFields['responses.$.markedForReview'] = data.markedForReview;
+  if (data.visited !== undefined) setFields['responses.$.visited'] = data.visited;
 
-  await attempt.save();
+  const updateDoc = {};
+  if (Object.keys(setFields).length > 0) updateDoc.$set = setFields;
+  if (data.timeDeltaSeconds && Number(data.timeDeltaSeconds) > 0) {
+    updateDoc.$inc = { 'responses.$.timeSpentSeconds': Number(data.timeDeltaSeconds) };
+  }
+
+  if (Object.keys(updateDoc).length > 0) {
+    const result = await ExamAttempt.updateOne(
+      {
+        _id: attemptId,
+        candidate: userId,
+        status: 'in_progress',
+        'responses.question': data.questionId,
+      },
+      updateDoc
+    );
+    if (!result.matchedCount) {
+      throw new ApiError(404, 'Question not in this attempt or attempt already submitted.');
+    }
+  }
   return { saved: true };
 }
 

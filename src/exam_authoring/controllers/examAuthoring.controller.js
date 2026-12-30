@@ -91,9 +91,36 @@ const deleteExam = asyncHandler(async (req, res) => {
   });
 });
 
+const renderExamResponses = asyncHandler(async (req, res) => {
+  const data = await examAuthoringService.listExamResponsesForOrg(req.user._id, req.params.id, req.query);
+  return res.render('exam_authoring/views/responses', {
+    title: `Responses · ${data.exam.title}`,
+    activeNav: 'org-exams',
+    initialData: data,
+    flash: {},
+  });
+});
+
+const listExamResponses = asyncHandler(async (req, res) => {
+  const data = await examAuthoringService.listExamResponsesForOrg(req.user._id, req.params.id, req.query);
+  return res.json({ success: true, data });
+});
+
+const getExamAttemptDetail = asyncHandler(async (req, res) => {
+  const data = await examAuthoringService.getExamAttemptDetailForOrg(
+    req.user._id,
+    req.params.id,
+    req.params.attemptId
+  );
+  return res.json({ success: true, data });
+});
+
 module.exports = {
   renderOrgExamsWorkspace,
+  renderExamResponses,
   listExams,
+  listExamResponses,
+  getExamAttemptDetail,
   listPickableQuestions,
   getExam,
   createExam,

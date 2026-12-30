@@ -397,6 +397,7 @@
               </div>
 
               <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                <a href="/org/exams/${escapeHtml(ex.id)}/responses" class="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1.5 text-[11px] font-semibold text-indigo-700 hover:bg-indigo-100">Responses</a>
                 <button type="button" data-ex-action="edit" data-id="${escapeHtml(ex.id)}" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50">Edit</button>
                 <button type="button" data-ex-action="copy-link" data-id="${escapeHtml(ex.id)}" class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 hover:bg-slate-50" title="Copy direct exam link">Copy Link</button>
                 <button type="button" data-ex-action="copy-whatsapp" data-id="${escapeHtml(ex.id)}" data-title="${escapeHtml(ex.title)}" data-qcount="${ex.questionCount || 0}" data-dur="${ex.timing?.durationMinutes || 60}" data-marks="${ex.totalMarks || 0}" data-starts="${escapeHtml(ex.timing?.startsAt || '')}" data-ends="${escapeHtml(ex.timing?.endsAt || '')}" class="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-100" title="Copy WhatsApp invite message">WhatsApp</button>

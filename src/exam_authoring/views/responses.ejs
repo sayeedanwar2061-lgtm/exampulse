@@ -1,0 +1,130 @@
+<%- include('../../../views/partials/app-start', { title: (initialData?.exam?.title || 'Exam') + ' — Responses' }) %>
+
+<section
+  id="exam-responses-root"
+  class="space-y-5"
+  data-exam-id="<%= initialData?.exam?.id || '' %>"
+>
+  <script id="er-initial-data" type="application/json"><%- JSON.stringify(initialData || {}).replace(/</g, '\\u003c') %></script>
+
+  <!-- Header -->
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div class="min-w-0">
+      <div class="flex items-center gap-2 text-xs text-slate-500">
+        <a href="/org/exams" class="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900">
+          <i data-lucide="arrow-left" class="size-3.5"></i>
+          Back to Exams
+        </a>
+        <span>/</span>
+        <span class="truncate">Responses</span>
+      </div>
+      <h1 id="er-exam-title" class="mt-1 truncate text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+        <%= initialData?.exam?.title || 'Exam Responses' %>
+      </h1>
+      <p id="er-exam-meta" class="mt-0.5 text-xs text-slate-500"></p>
+    </div>
+
+    <div class="flex items-center gap-2 shrink-0">
+      <button
+        type="button"
+        id="er-refresh-btn"
+        class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+      >
+        <i data-lucide="refresh-cw" class="size-3.5"></i>
+        Refresh
+      </button>
+    </div>
+  </div>
+
+  <!-- KPI Strip -->
+  <div id="er-kpi-strip" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <div class="rounded-2xl border border-slate-200 bg-white p-4">
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Total Attempts</div>
+      <div id="er-kpi-total" class="mt-1 text-2xl font-bold text-slate-900">0</div>
+      <div id="er-kpi-sub" class="mt-0.5 text-xs text-slate-500">0 submitted · 0 in progress</div>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-4">
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Pass Rate</div>
+      <div id="er-kpi-passrate" class="mt-1 text-2xl font-bold text-emerald-600">0%</div>
+      <div id="er-kpi-passed" class="mt-0.5 text-xs text-slate-500">0 passed</div>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-4">
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Average Score</div>
+      <div id="er-kpi-avg" class="mt-1 text-2xl font-bold text-indigo-600">0</div>
+      <div id="er-kpi-avgpct" class="mt-0.5 text-xs text-slate-500">0% average</div>
+    </div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-4">
+      <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Highest Score</div>
+      <div id="er-kpi-high" class="mt-1 text-2xl font-bold text-slate-900">0</div>
+      <div id="er-kpi-totalmarks" class="mt-0.5 text-xs text-slate-500">out of 0</div>
+    </div>
+  </div>
+
+  <!-- Filter & Sort Toolbar -->
+  <div class="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
+    <div class="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-12">
+      <div class="lg:col-span-5">
+        <div class="relative">
+          <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"></i>
+          <input
+            id="er-search"
+            type="text"
+            placeholder="Search candidate name or email..."
+            class="w-full rounded-xl border border-slate-200 bg-slate-50/60 py-2 pl-9 pr-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none"
+          />
+        </div>
+      </div>
+      <div class="lg:col-span-2">
+        <select id="er-status" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none">
+          <option value="all">All Statuses</option>
+          <option value="submitted">Submitted</option>
+          <option value="auto_submitted">Auto-Submitted</option>
+          <option value="in_progress">In Progress</option>
+          <option value="abandoned">Abandoned</option>
+        </select>
+      </div>
+      <div class="lg:col-span-2">
+        <select id="er-passed" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none">
+          <option value="all">All Results</option>
+          <option value="passed">Passed Only</option>
+          <option value="failed">Failed Only</option>
+        </select>
+      </div>
+      <div class="lg:col-span-3">
+        <select id="er-sort" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none">
+          <option value="recent">Newest First</option>
+          <option value="score_desc">Highest Score</option>
+          <option value="score_asc">Lowest Score</option>
+          <option value="time_asc">Fastest Time</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Attempts List -->
+  <div id="er-list" class="space-y-2.5"></div>
+
+  <!-- Pagination -->
+  <div id="er-pagination" class="flex flex-wrap items-center justify-between gap-3 pt-1"></div>
+</section>
+
+<!-- Answer Sheet Modal -->
+<div id="er-sheet-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 p-3 sm:p-5">
+  <div class="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+    <div class="flex items-start justify-between gap-3 border-b border-slate-200 px-5 py-4">
+      <div class="min-w-0">
+        <h2 id="er-modal-title" class="truncate text-base font-bold text-slate-900">Candidate Answer Sheet</h2>
+        <p id="er-modal-sub" class="mt-0.5 truncate text-xs text-slate-500"></p>
+      </div>
+      <button type="button" id="er-modal-close" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+        <i data-lucide="x" class="size-5"></i>
+      </button>
+    </div>
+
+    <div id="er-modal-summary" class="border-b border-slate-100 bg-slate-50/70 px-5 py-3"></div>
+
+    <div id="er-modal-body" class="flex-1 space-y-3 overflow-y-auto p-5"></div>
+  </div>
+</div>
+
+<%- include('../../../views/partials/app-end', { pageScripts: ['/js/exam_authoring/exam-responses.js'] }) %>

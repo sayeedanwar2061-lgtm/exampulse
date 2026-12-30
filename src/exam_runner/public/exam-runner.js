@@ -104,14 +104,34 @@
     return res;
   }
 
-  async function persistQuestionState(q) {
+  const dirtyQuestionIds = new Set();
+  let retryTimer = null;
+
+  function scheduleDirtyRetry() {
+    if (retryTimer || dirtyQuestionIds.size === 0 || isSubmitting) return;
+    retryTimer = setTimeout(async () => {
+      retryTimer = null;
+      if (dirtyQuestionIds.size === 0 || isSubmitting) return;
+      const ids = Array.from(dirtyQuestionIds);
+      for (const qId of ids) {
+        const q = questions.find((item) => item.id === qId);
+        if (q) await persistQuestionState(q);
+      }
+    }, 3000);
+  }
+
+  async function persistQuestionState(q, { keepalive = false } = {}) {
+    if (!q || isSubmitting) return;
+    clearTimeout(inputSaveTimer);
     const timeDeltaSeconds = Math.max(0, Math.round((Date.now() - questionEnteredAt) / 1000));
     questionEnteredAt = Date.now();
+    dirtyQuestionIds.add(q.id);
     setSavingState('saving');
     try {
       const res = await apiFetchWithRefresh(`/api/exams/attempts/${encodeURIComponent(attemptId)}/answer`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken() },
+        keepalive,
         body: JSON.stringify({
           questionId: q.id,
           selectedOptionKeys: q.response.selectedOptionKeys,
@@ -129,11 +149,33 @@
           return;
         }
       }
-      setSavingState(res.ok ? 'saved' : 'pending');
+      if (res.ok) {
+        dirtyQuestionIds.delete(q.id);
+        setSavingState(dirtyQuestionIds.size > 0 ? 'pending' : 'saved');
+      } else {
+        setSavingState('pending');
+        scheduleDirtyRetry();
+      }
     } catch {
       setSavingState('pending');
+      scheduleDirtyRetry();
     }
   }
+
+  window.addEventListener('online', () => {
+    if (dirtyQuestionIds.size > 0) scheduleDirtyRetry();
+  });
+
+  window.addEventListener('pagehide', () => {
+    if (isSubmitting) return;
+    const curQ = questions[currentIdx];
+    if (curQ) persistQuestionState(curQ, { keepalive: true });
+    for (const qId of dirtyQuestionIds) {
+      if (curQ && qId === curQ.id) continue;
+      const q = questions.find((item) => item.id === qId);
+      if (q) persistQuestionState(q, { keepalive: true });
+    }
+  });
 
   function renderSectionTabs() {
     const curSecId = questions[currentIdx]?.sectionId;
@@ -357,16 +399,17 @@
   prevBtn.addEventListener('click', () => goToQuestion(currentIdx - 1));
   skipBtn.addEventListener('click', () => goToQuestion(Math.min(questions.length - 1, currentIdx + 1)));
   saveNextBtn.addEventListener('click', () => {
-    const q = questions[currentIdx];
-    persistQuestionState(q);
     if (currentIdx < questions.length - 1) goToQuestion(currentIdx + 1);
+    else persistQuestionState(questions[currentIdx]);
   });
   markNextBtn.addEventListener('click', () => {
     const q = questions[currentIdx];
     q.response.markedForReview = true;
-    persistQuestionState(q);
     if (currentIdx < questions.length - 1) goToQuestion(currentIdx + 1);
-    else renderCurrentQuestion();
+    else {
+      persistQuestionState(q);
+      renderCurrentQuestion();
+    }
   });
 
   paletteGrid.addEventListener('click', (e) => {
@@ -405,7 +448,63 @@
     else document.exitFullscreen?.().catch(() => {});
   });
 
-  // Calculator
+  // Calculator (CSP-safe recursive-descent arithmetic evaluator, no eval/Function)
+  function evaluateArithmetic(expr) {
+    let pos = 0;
+    const s = String(expr || '').replace(/\s+/g, '');
+    if (!s) return NaN;
+
+    function parseExpr() {
+      let left = parseTerm();
+      while (pos < s.length && (s[pos] === '+' || s[pos] === '-')) {
+        const op = s[pos++];
+        const right = parseTerm();
+        left = op === '+' ? left + right : left - right;
+      }
+      return left;
+    }
+
+    function parseTerm() {
+      let left = parseFactor();
+      while (pos < s.length && (s[pos] === '*' || s[pos] === '/')) {
+        const op = s[pos++];
+        const right = parseFactor();
+        left = op === '*' ? left * right : left / right;
+      }
+      return left;
+    }
+
+    function parseFactor() {
+      if (s[pos] === '+') {
+        pos++;
+        return parseFactor();
+      }
+      if (s[pos] === '-') {
+        pos++;
+        return -parseFactor();
+      }
+      if (s[pos] === '(') {
+        pos++;
+        const val = parseExpr();
+        if (s[pos] !== ')') throw new Error('Unmatched parenthesis');
+        pos++;
+        return val;
+      }
+      const start = pos;
+      while (pos < s.length && ((s[pos] >= '0' && s[pos] <= '9') || s[pos] === '.')) {
+        pos++;
+      }
+      if (start === pos) throw new Error('Unexpected token');
+      const num = Number(s.slice(start, pos));
+      if (!Number.isFinite(num)) throw new Error('Invalid number');
+      return num;
+    }
+
+    const result = parseExpr();
+    if (pos !== s.length) throw new Error('Unexpected trailing characters');
+    return result;
+  }
+
   const calcToggle = document.getElementById('er-calc-toggle');
   const calcBox = document.getElementById('er-calc-box');
   const calcClose = document.getElementById('er-calc-close');
@@ -424,7 +523,7 @@
       } else if (k === '=') {
         try {
           if (/^[0-9+\-*/().\s]+$/.test(calcExpr)) {
-            const val = Function(`"use strict"; return (${calcExpr});`)();
+            const val = evaluateArithmetic(calcExpr);
             calcExpr = Number.isFinite(val) ? String(val) : '';
             calcDisplay.value = calcExpr || 'Error';
           }

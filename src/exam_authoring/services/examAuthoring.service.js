@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const mongoose = require('mongoose');
 const Exam = require('../models/Exam');
+const ExamAttempt = require('../../exam_runner/models/ExamAttempt');
 const Question = require('../../questions/models/Question');
 const Syllabus = require('../../syllabus/models/Syllabus');
 const ApiError = require('../../utils/ApiError');
@@ -523,10 +524,166 @@ async function deleteExam(orgId, id, { hard = false } = {}) {
   return { deleted: true, permanent: false };
 }
 
+async function listExamResponsesForOrg(orgId, examId, query = {}) {
+  if (!mongoose.Types.ObjectId.isValid(examId)) {
+    throw new ApiError(404, 'Exam not found.');
+  }
+  const exam = await Exam.findOne({ _id: examId, organization: orgId })
+    .select('_id title examType totalMarks questionCount effectiveQuestionCount scoring.passingPercentage')
+    .lean();
+  if (!exam) throw new ApiError(404, 'Exam not found.');
+
+  const page = Math.max(1, parseInt(query.page, 10) || 1);
+  const limit = Math.min(50, Math.max(5, parseInt(query.limit, 10) || 20));
+
+  const attempts = await ExamAttempt.find({ exam: exam._id })
+    .sort({ 'score.obtained': -1, submittedAt: -1, createdAt: -1 })
+    .select('candidate attemptNumber status startedAt submittedAt timeSpentSeconds score integrity.tabSwitchCount integrity.fullscreenExitCount')
+    .populate('candidate', 'fullName email')
+    .lean();
+
+  let submittedCount = 0;
+  let inProgressCount = 0;
+  let passedCount = 0;
+  let sumObtained = 0;
+  let sumPct = 0;
+  let highestScore = null;
+
+  const mapped = attempts.map((a) => {
+    const isSub = a.status !== 'in_progress';
+    if (isSub) {
+      submittedCount += 1;
+      const obt = Number(a.score?.obtained ?? 0);
+      const pct = Number(a.score?.percentage ?? 0);
+      sumObtained += obt;
+      sumPct += pct;
+      if (highestScore === null || obt > highestScore) highestScore = obt;
+      if (a.score?.passed) passedCount += 1;
+    } else {
+      inProgressCount += 1;
+    }
+    return {
+      id: a._id.toString(),
+      candidateName: a.candidate?.fullName || 'Candidate',
+      candidateEmail: a.candidate?.email || '',
+      attemptNumber: a.attemptNumber || 1,
+      status: a.status,
+      startedAt: a.startedAt,
+      submittedAt: a.submittedAt,
+      timeSpentSeconds: a.timeSpentSeconds || 0,
+      score: a.score || { obtained: 0, total: exam.totalMarks || 0, percentage: 0, passed: false },
+      tabSwitches: a.integrity?.tabSwitchCount || 0,
+      fullscreenExits: a.integrity?.fullscreenExitCount || 0,
+    };
+  });
+
+  const search = String(query.search || '').trim().toLowerCase();
+  const statusFilter = query.status || 'all';
+  const outcomeFilter = query.outcome || 'all';
+  const sortMode = query.sort || 'score_desc';
+
+  let filtered = mapped.filter((r) => {
+    if (statusFilter !== 'all' && r.status !== statusFilter) return false;
+    if (outcomeFilter === 'passed' && (r.status === 'in_progress' || !r.score?.passed)) return false;
+    if (outcomeFilter === 'failed' && (r.status === 'in_progress' || r.score?.passed)) return false;
+    if (search && !r.candidateName.toLowerCase().includes(search) && !r.candidateEmail.toLowerCase().includes(search)) {
+      return false;
+    }
+    return true;
+  });
+
+  if (sortMode === 'score_asc') {
+    filtered = filtered.slice().sort((a, b) => (a.score?.obtained ?? 0) - (b.score?.obtained ?? 0));
+  } else if (sortMode === 'recent') {
+    filtered = filtered.slice().sort((a, b) => new Date(b.submittedAt || b.startedAt) - new Date(a.submittedAt || a.startedAt));
+  } else if (sortMode === 'time_asc') {
+    filtered = filtered.slice().sort((a, b) => a.timeSpentSeconds - b.timeSpentSeconds);
+  }
+
+  const total = filtered.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const safePage = Math.min(page, totalPages);
+  const start = (safePage - 1) * limit;
+
+  return {
+    exam: {
+      id: exam._id.toString(),
+      title: exam.title,
+      examType: exam.examType,
+      totalMarks: exam.totalMarks || 0,
+      questionCount: exam.effectiveQuestionCount || exam.questionCount || 0,
+      passingPercentage: exam.scoring?.passingPercentage ?? 40,
+    },
+    stats: {
+      totalAttempts: mapped.length,
+      submittedCount,
+      inProgressCount,
+      passedCount,
+      passRate: submittedCount > 0 ? Number(((passedCount / submittedCount) * 100).toFixed(1)) : 0,
+      avgScore: submittedCount > 0 ? Number((sumObtained / submittedCount).toFixed(2)) : 0,
+      avgPercentage: submittedCount > 0 ? Number((sumPct / submittedCount).toFixed(1)) : 0,
+      highestScore: highestScore ?? 0,
+    },
+    attempts: filtered.slice(start, start + limit),
+    pagination: { page: safePage, limit, total, totalPages },
+  };
+}
+
+async function getExamAttemptDetailForOrg(orgId, examId, attemptId) {
+  if (!mongoose.Types.ObjectId.isValid(examId) || !mongoose.Types.ObjectId.isValid(attemptId)) {
+    throw new ApiError(404, 'Attempt not found.');
+  }
+  const exam = await Exam.findOne({ _id: examId, organization: orgId }).select('_id title').lean();
+  if (!exam) throw new ApiError(404, 'Exam not found.');
+
+  const attempt = await ExamAttempt.findOne({ _id: attemptId, exam: exam._id })
+    .populate('candidate', 'fullName email')
+    .lean();
+  if (!attempt) throw new ApiError(404, 'Attempt not found.');
+
+  const qIds = (attempt.responses || []).map((r) => r.question);
+  const qDocs = await Question.find({ _id: { $in: qIds } })
+    .select('_id type difficulty stemHtml options correctAnswer')
+    .lean();
+  const qMap = new Map(qDocs.map((q) => [q._id.toString(), q]));
+
+  const questions = (attempt.responses || []).map((r, idx) => {
+    const q = qMap.get(r.question.toString());
+    return {
+      index: idx + 1,
+      type: q?.type || 'mcq_single',
+      difficulty: q?.difficulty || 'medium',
+      stemHtml: q?.stemHtml || '<p>Question unavailable</p>',
+      options: (q?.options || []).map((o) => ({ key: o.key, textHtml: o.textHtml, isCorrect: Boolean(o.isCorrect) })),
+      correctAnswer: q?.correctAnswer || {},
+      selectedOptionKeys: r.selectedOptionKeys || [],
+      numericAnswer: r.numericAnswer ?? null,
+      textAnswer: r.textAnswer || '',
+      isCorrect: r.isCorrect,
+      marks: r.marks,
+      marksAwarded: r.marksAwarded,
+      timeSpentSeconds: r.timeSpentSeconds || 0,
+    };
+  });
+
+  return {
+    attemptId: attempt._id.toString(),
+    candidateName: attempt.candidate?.fullName || 'Candidate',
+    candidateEmail: attempt.candidate?.email || '',
+    status: attempt.status,
+    submittedAt: attempt.submittedAt,
+    timeSpentSeconds: attempt.timeSpentSeconds || 0,
+    score: attempt.score,
+    questions,
+  };
+}
+
 module.exports = {
   validateSectionsAndComputeTotals,
   syncQuestionExamLocks,
   listExamsForOrg,
+  listExamResponsesForOrg,
+  getExamAttemptDetailForOrg,
   getStatsForOrg,
   getExamByIdForOrg,
   createExam,
