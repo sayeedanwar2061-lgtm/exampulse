@@ -112,7 +112,8 @@
       '9. For "short_answer": set "options": [] and "correctAnswer": { "textAnswers": ["ans1", "ans2"], "caseSensitive": false }.',
       '10. Copy the exact "syllabusNodeId" and "chapterTitle" from the chapter distribution list above into each question.',
       '11. Never use unescaped double quotes (") inside HTML strings; use single quotes or &quot; instead.',
-      rules ? `12. Custom rules: ${rules}` : '',
+      '12. PYQ Format: If a question is a Previous Year Question (PYQ), set "pyq": { "isPyq": true, "examName": "<Exam Name e.g. NEET UG>", "year": <YYYY>, "session": "<Shift/Phase or empty>" }; otherwise set "pyq": { "isPyq": false, "examName": "", "year": null, "session": "" }.',
+      rules ? `13. Custom rules: ${rules}` : '',
       '',
       '=== REQUIRED JSON FORMAT ===',
       '```json',
@@ -136,6 +137,12 @@
               marks,
               negativeMarks: neg,
               tags: ['topic-tag'],
+              pyq: {
+                isPyq: false,
+                examName: '',
+                year: null,
+                session: '',
+              },
             },
           ],
         },
@@ -232,6 +239,14 @@
           const tagsHtml = (r.syllabusTags || [])
             .map((t) => `<span class="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] text-indigo-700">${escapeHtml(t)}</span>`)
             .join(' ');
+          const pyqBadge =
+            r.pyq?.isPyq
+              ? `<span class="rounded bg-orange-50 px-1.5 py-0.5 text-[10px] font-semibold text-orange-800 ring-1 ring-orange-200">PYQ${
+                  r.pyq.examName || r.pyq.year || r.pyq.session
+                    ? ` · ${escapeHtml([r.pyq.examName, r.pyq.year, r.pyq.session].filter(Boolean).join(' '))}`
+                    : ''
+                }</span>`
+              : '';
           return `
             <tr>
               <td class="px-3 py-2">
@@ -242,7 +257,7 @@
               <td class="px-3 py-2">${badge}</td>
               <td class="px-3 py-2 text-slate-700 space-y-1">
                 <div class="truncate max-w-md">${escapeHtml(r.snippet || r.reason)}</div>
-                ${tagsHtml ? `<div class="flex flex-wrap gap-1">${tagsHtml}</div>` : ''}
+                ${pyqBadge || tagsHtml ? `<div class="flex flex-wrap gap-1">${pyqBadge}${tagsHtml}</div>` : ''}
                 ${!isReady ? `<div class="text-[10px] text-rose-600">${escapeHtml(r.reason)}</div>` : ''}
               </td>
             </tr>

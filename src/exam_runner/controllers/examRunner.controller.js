@@ -105,6 +105,7 @@ const recordViolation = asyncHandler(async (req, res) => {
 const submitAttempt = asyncHandler(async (req, res) => {
   const result = await examRunnerService.submitAttempt(req.user._id, req.params.attemptId, {
     auto: Boolean(req.body?.auto),
+    responses: Array.isArray(req.body?.responses) ? req.body.responses : undefined,
   });
   return res.json({ success: true, data: result });
 });

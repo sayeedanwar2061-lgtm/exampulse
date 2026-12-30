@@ -37,6 +37,7 @@
   const pickerSet = document.getElementById('ep-set');
   const pickerType = document.getElementById('ep-type');
   const pickerDiff = document.getElementById('ep-difficulty');
+  const pickerPyq = document.getElementById('ep-pyq');
   const pickerAddAllBtn = document.getElementById('ep-add-all-btn');
   const epTreeBody = document.getElementById('ep-tree-body');
   const epTreeSearch = document.getElementById('ep-tree-search');
@@ -522,6 +523,7 @@
     if (pickerState.node) params.set('node', pickerState.node);
     if (pickerSet.value) params.set('questionSet', pickerSet.value);
     if (pickerDiff && pickerDiff.value !== 'all') params.set('difficulty', pickerDiff.value);
+    if (pickerPyq && pickerPyq.value !== 'all') params.set('pyqOnly', pickerPyq.value);
 
     const res = await fetch(`/api/org/exams/pickable-questions?${params.toString()}`);
     const json = await res.json();
@@ -545,6 +547,15 @@
                     <span>${escapeHtml(q.type)}</span>
                     <span class="capitalize">${escapeHtml(q.difficulty)}</span>
                     <span>${q.marks}m / -${q.negativeMarks}m</span>
+                    ${
+                      q.pyq?.isPyq
+                        ? `<span class="rounded bg-orange-50 px-1.5 py-0.5 text-[10px] font-semibold text-orange-800 ring-1 ring-orange-200">PYQ${
+                            q.pyq.examName || q.pyq.year || q.pyq.session
+                              ? ` · ${escapeHtml([q.pyq.examName, q.pyq.year, q.pyq.session].filter(Boolean).join(' '))}`
+                              : ''
+                          }</span>`
+                        : ''
+                    }
                     ${q.questionSet ? `<span class="text-amber-700 font-semibold">${escapeHtml(q.questionSet)}</span>` : ''}
                   </div>
                 </div>
@@ -777,7 +788,7 @@
   }
   renderPickerTree();
 
-  [pickerScope, pickerSyllabus, pickerSet, pickerType, pickerDiff].filter(Boolean).forEach((el) =>
+  [pickerScope, pickerSyllabus, pickerSet, pickerType, pickerDiff, pickerPyq].filter(Boolean).forEach((el) =>
     el.addEventListener('change', () => {
       pickerState.page = 1;
       loadPickableQuestions();

@@ -122,16 +122,22 @@
     </div>
 
     <!-- Filters -->
-    <div class="p-4 sm:px-5 border-b border-slate-100 bg-slate-50/50 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
+    <div class="p-4 sm:px-5 border-b border-slate-100 bg-slate-50/50 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-8 gap-2.5">
       <div class="lg:col-span-2 relative">
         <i data-lucide="search" class="size-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
         <input
           type="search"
           id="qb-filter-search"
-          placeholder="Search prompt, exam set, tags..."
+          placeholder="Search prompt, PYQ, exam set..."
           class="w-full rounded-xl border-slate-200 bg-white pl-9 pr-3 py-2 text-xs text-slate-800 placeholder:text-slate-400"
         />
       </div>
+
+      <select id="qb-filter-pyq" class="rounded-xl border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-700">
+        <option value="all">All (PYQ &amp; Reg)</option>
+        <option value="pyq">PYQ Only</option>
+        <option value="non_pyq">Non-PYQ Only</option>
+      </select>
 
       <select id="qb-filter-set" class="rounded-xl border-slate-200 bg-white px-3 py-2 text-xs text-slate-700">
         <option value="">All Exam Sets</option>

@@ -25,6 +25,7 @@
     type: 'all',
     difficulty: 'all',
     status: '',
+    pyqOnly: 'all',
     selectedIds: new Set(),
     itemsCache: new Map(),
     expandedIds: new Set(),
@@ -42,6 +43,7 @@
   const typeFilter = document.getElementById('qb-filter-type');
   const diffFilter = document.getElementById('qb-filter-difficulty');
   const statusFilter = document.getElementById('qb-filter-status');
+  const pyqFilter = document.getElementById('qb-filter-pyq');
 
   const bulkBar = document.getElementById('qb-bulk-bar');
   const bulkCountEl = document.getElementById('qb-bulk-count');
@@ -206,6 +208,7 @@
     if (state.syllabus) params.set('syllabus', state.syllabus);
     if (state.node) params.set('node', state.node);
     if (state.status) params.set('status', state.status);
+    if (state.pyqOnly && state.pyqOnly !== 'all') params.set('pyqOnly', state.pyqOnly);
 
     try {
       const res = await fetch(`/api/org/questions?${params.toString()}`);
@@ -250,6 +253,15 @@
                     <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600 capitalize">${escapeHtml(q.difficulty)}</span>
                     ${statusBadge(q)}
                     ${sharingBadge(q)}
+                    ${
+                      q.pyq?.isPyq
+                        ? `<span class="rounded-md bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-800 ring-1 ring-orange-200">PYQ${
+                            q.pyq.examName || q.pyq.year || q.pyq.session
+                              ? ` · ${escapeHtml([q.pyq.examName, q.pyq.year, q.pyq.session].filter(Boolean).join(' '))}`
+                              : ''
+                          }</span>`
+                        : ''
+                    }
                     ${q.questionSet ? `<span class="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-200">${escapeHtml(q.questionSet)}</span>` : ''}
                     ${!q.isOwner ? `<span class="text-[10px] font-medium text-slate-500">by ${escapeHtml(q.organization?.name || 'Org')}</span>` : ''}
                     ${q.sourceQuestionId ? '<span class="rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] text-indigo-700">Cloned</span>' : ''}
@@ -549,6 +561,13 @@
     state.page = 1;
     loadQuestions();
   });
+  if (pyqFilter) {
+    pyqFilter.addEventListener('change', () => {
+      state.pyqOnly = pyqFilter.value;
+      state.page = 1;
+      loadQuestions();
+    });
+  }
 
   prevBtn.addEventListener('click', () => {
     if (state.page > 1) {

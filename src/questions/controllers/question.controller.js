@@ -200,6 +200,7 @@ const previewAiImport = asyncHandler(async (req, res) => {
       defaultStatus: req.body.defaultStatus,
       defaultMarks: req.body.defaultMarks,
       defaultNegativeMarks: req.body.defaultNegativeMarks,
+      pyq: req.body.pyq || null,
     },
   });
   return res.json({
@@ -214,6 +215,7 @@ const previewAiImport = asyncHandler(async (req, res) => {
         chapter: r.chapter,
         snippet: r.snippet,
         syllabusTags: r.syllabusTags,
+        pyq: r.data?.pyq || null,
       })),
     },
   });
@@ -228,6 +230,7 @@ const commitAiImport = asyncHandler(async (req, res) => {
       defaultStatus: req.body.defaultStatus,
       defaultMarks: req.body.defaultMarks,
       defaultNegativeMarks: req.body.defaultNegativeMarks,
+      pyq: req.body.pyq || null,
     },
     questionSet: req.body.questionSet || '',
     sharingInput: req.body.sharing || { visibility: 'private' },

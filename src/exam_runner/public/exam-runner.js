@@ -44,6 +44,7 @@
   const qNumberEl = document.getElementById('er-q-number');
   const qTypeEl = document.getElementById('er-q-type');
   const qMarksEl = document.getElementById('er-q-marks');
+  const qPyqEl = document.getElementById('er-q-pyq');
   const stemEl = document.getElementById('er-stem');
   const answerAreaEl = document.getElementById('er-answer-area');
 
@@ -82,19 +83,33 @@
     return Array.isArray(r.selectedOptionKeys) && r.selectedOptionKeys.length > 0;
   }
 
-  function setSavingState(saving) {
+  function setSavingState(state) {
     if (!saveStatusEl) return;
-    saveStatusEl.innerHTML = saving
-      ? '<span class="size-1.5 rounded-full bg-amber-400 animate-pulse"></span> Saving...'
-      : '<span class="size-1.5 rounded-full bg-emerald-400"></span> Saved';
+    if (state === 'saving') {
+      saveStatusEl.innerHTML = '<span class="size-1.5 rounded-full bg-amber-400 animate-pulse"></span> Saving...';
+    } else if (state === 'pending') {
+      saveStatusEl.innerHTML = '<span class="size-1.5 rounded-full bg-amber-500"></span> Sync pending';
+    } else {
+      saveStatusEl.innerHTML = '<span class="size-1.5 rounded-full bg-emerald-400"></span> Saved';
+    }
+  }
+
+  async function apiFetchWithRefresh(url, options) {
+    let res = await fetch(url, options);
+    if (res.status === 401) {
+      // Silently refresh expired access_token via refresh_token cookie, then retry once
+      await fetch('/exams', { method: 'GET', credentials: 'same-origin' }).catch(() => {});
+      res = await fetch(url, options);
+    }
+    return res;
   }
 
   async function persistQuestionState(q) {
     const timeDeltaSeconds = Math.max(0, Math.round((Date.now() - questionEnteredAt) / 1000));
     questionEnteredAt = Date.now();
-    setSavingState(true);
+    setSavingState('saving');
     try {
-      const res = await fetch(`/api/exams/attempts/${encodeURIComponent(attemptId)}/answer`, {
+      const res = await apiFetchWithRefresh(`/api/exams/attempts/${encodeURIComponent(attemptId)}/answer`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken() },
         body: JSON.stringify({
@@ -107,14 +122,16 @@
           timeDeltaSeconds,
         }),
       });
-      const json = await res.json();
-      if (res.status === 409 && json.code === 'TIME_EXPIRED') {
-        window.location.href = `/exams/attempts/${encodeURIComponent(attemptId)}/result`;
+      if (res.status === 409) {
+        const json = await res.json().catch(() => ({}));
+        if (json.code === 'TIME_EXPIRED') {
+          window.location.href = `/exams/attempts/${encodeURIComponent(attemptId)}/result`;
+          return;
+        }
       }
+      setSavingState(res.ok ? 'saved' : 'pending');
     } catch {
-      // non-fatal, next interaction retries
-    } finally {
-      setSavingState(false);
+      setSavingState('pending');
     }
   }
 
@@ -202,6 +219,14 @@
     qNumberEl.textContent = `Question ${currentIdx + 1} of ${questions.length}`;
     qTypeEl.textContent = q.type.replace(/_/g, ' ');
     qMarksEl.textContent = `+${q.marks} / -${q.negativeMarks}`;
+    if (qPyqEl) {
+      if (q.pyq?.isPyq) {
+        qPyqEl.textContent = q.pyq.label ? `PYQ · ${q.pyq.label}` : 'PYQ';
+        qPyqEl.classList.remove('hidden');
+      } else {
+        qPyqEl.classList.add('hidden');
+      }
+    }
 
     markBtn.classList.toggle('hidden', navRules.markForReview === false);
     markNextBtn.classList.toggle('hidden', navRules.markForReview === false);
@@ -414,29 +439,50 @@
     });
   }
 
-  // Submit Exam
+  // Submit Exam (bulk-syncs all in-memory answers atomically so none are ever lost)
   async function finalizeExam(auto = false) {
     if (isSubmitting) return;
     isSubmitting = true;
     submitBtn.disabled = true;
     submitBtn.textContent = 'Submitting...';
 
-    await persistQuestionState(questions[currentIdx]);
+    const allResponses = questions.map((q) => ({
+      questionId: q.id,
+      selectedOptionKeys: q.response.selectedOptionKeys || [],
+      numericAnswer: q.response.numericAnswer ?? null,
+      textAnswer: q.response.textAnswer || '',
+      markedForReview: Boolean(q.response.markedForReview),
+      visited: Boolean(q.response.visited),
+    }));
+
     try {
-      const res = await fetch(`/api/exams/attempts/${encodeURIComponent(attemptId)}/submit`, {
+      const res = await apiFetchWithRefresh(`/api/exams/attempts/${encodeURIComponent(attemptId)}/submit`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrfToken() },
-        body: JSON.stringify({ auto }),
+        body: JSON.stringify({ auto, responses: allResponses }),
       });
-      const json = await res.json();
+      const json = await res.json().catch(() => ({}));
       if (res.ok && json.data?.redirectTo) {
         window.location.href = json.data.redirectTo;
         return;
+      }
+      isSubmitting = false;
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Submit';
+      if (window.Swal) {
+        window.Swal.fire('Submission Issue', json.message || 'Please click Submit again.', 'warning');
+      } else {
+        window.alert(json.message || 'Could not submit exam. Please try again.');
       }
     } catch {
       isSubmitting = false;
       submitBtn.disabled = false;
       submitBtn.textContent = 'Submit';
+      if (window.Swal) {
+        window.Swal.fire('Network Error', 'Connection interrupted. Please click Submit again.', 'error');
+      } else {
+        window.alert('Network error. Please click Submit again.');
+      }
     }
   }
 

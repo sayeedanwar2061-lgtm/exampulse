@@ -282,9 +282,24 @@ async function listQuestionsForOrg(orgId, query = {}) {
   if (query.questionSet && String(query.questionSet).trim()) {
     conditions.push({ questionSet: String(query.questionSet).trim() });
   }
+  if (query.pyqOnly === 'pyq') {
+    conditions.push({ 'pyq.isPyq': true });
+  } else if (query.pyqOnly === 'non_pyq') {
+    conditions.push({ 'pyq.isPyq': { $ne: true } });
+  }
   if (query.search && String(query.search).trim()) {
     const rx = new RegExp(escapeRegex(String(query.search).trim()), 'i');
-    conditions.push({ $or: [{ stemText: rx }, { tags: rx }, { syllabusTags: rx }, { questionSet: rx }, { questionId: rx }] });
+    conditions.push({
+      $or: [
+        { stemText: rx },
+        { tags: rx },
+        { syllabusTags: rx },
+        { questionSet: rx },
+        { questionId: rx },
+        { 'pyq.examName': rx },
+        { 'pyq.session': rx },
+      ],
+    });
   }
 
   const filter = conditions.length === 1 ? conditions[0] : { $and: conditions };

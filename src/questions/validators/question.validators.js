@@ -201,24 +201,27 @@ const importCommitSchema = z.object({
     .default([]),
 });
 
+const aiPyqSchema = z
+  .object({
+    isPyq: z.boolean().default(false),
+    examName: z.string().trim().max(100).optional().default(''),
+    year: z.coerce.number().int().min(1950).max(2100).nullable().optional().default(null),
+    session: z.string().trim().max(80).optional().default(''),
+  })
+  .optional();
+
 const aiPreviewSchema = z.object({
   rawResponse: z.string().trim().min(2, 'Paste the AI JSON response first.').max(1000000),
   syllabus: z.union([objectIdSchema, z.literal(''), z.null()]).optional().default(null),
   defaultStatus: z.enum(['draft', 'active']).default('active'),
   defaultMarks: z.coerce.number().min(0).max(1000).default(1),
   defaultNegativeMarks: z.coerce.number().min(0).max(1000).default(0),
+  pyq: aiPyqSchema,
 });
 
 const aiCommitSchema = aiPreviewSchema.extend({
   questionSet: z.string().trim().max(100).optional().default(''),
-  pyq: z
-    .object({
-      isPyq: z.boolean().default(false),
-      examName: z.string().trim().max(100).optional().default(''),
-      year: z.coerce.number().int().min(1950).max(2100).nullable().optional().default(null),
-      session: z.string().trim().max(80).optional().default(''),
-    })
-    .optional(),
+  pyq: aiPyqSchema,
   sharing: sharingInputSchema.optional(),
   selectedIndices: z.array(z.coerce.number().int().min(1)).max(500).optional(),
 });

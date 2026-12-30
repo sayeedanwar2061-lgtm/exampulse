@@ -110,8 +110,15 @@
           const rfState = q.isCorrect === true ? 'correct' : q.isCorrect === false ? 'incorrect' : 'unattempted';
         %>
           <div data-review-card="<%= rfState %>" class="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
-            <div class="flex items-center justify-between gap-2 text-xs">
-              <span class="font-bold text-slate-700">Question <%= q.index %></span>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="font-bold text-slate-700">Question <%= q.index %></span>
+                <% if (q.pyq && q.pyq.isPyq) { %>
+                  <span class="rounded-md bg-orange-50 px-2 py-0.5 text-[10px] font-semibold text-orange-800 ring-1 ring-orange-200">
+                    PYQ<%= q.pyq.label ? ` · ${q.pyq.label}` : '' %>
+                  </span>
+                <% } %>
+              </div>
               <div class="flex items-center gap-2">
                 <span class="rounded-full px-2.5 py-0.5 text-[10px] font-semibold <%= q.isCorrect === true ? 'bg-emerald-50 text-emerald-700' : q.isCorrect === false ? 'bg-rose-50 text-rose-700' : 'bg-slate-100 text-slate-500' %>">
                   <%= q.isCorrect === true ? 'Correct' : q.isCorrect === false ? 'Incorrect' : 'Unattempted' %> (<%= q.marksAwarded >= 0 ? `+${q.marksAwarded}` : q.marksAwarded %>)

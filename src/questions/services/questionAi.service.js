@@ -307,6 +307,19 @@ function normalizeAiQuestionItem(raw = {}, defaults = {}) {
     };
   }
 
+  const rawPyq = raw.pyq && typeof raw.pyq === 'object' ? raw.pyq : {};
+  const defPyq = defaults.pyq && typeof defaults.pyq === 'object' ? defaults.pyq : {};
+  const pyqIsPyq =
+    rawPyq.isPyq !== undefined
+      ? Boolean(rawPyq.isPyq)
+      : raw.isPyq !== undefined
+      ? Boolean(raw.isPyq)
+      : Boolean(defPyq.isPyq);
+  const pyqExamName = String(rawPyq.examName ?? raw.pyqExam ?? defPyq.examName ?? '').trim();
+  const rawYr = rawPyq.year ?? raw.pyqYear ?? defPyq.year ?? null;
+  const pyqYear = rawYr !== null && rawYr !== '' && Number.isFinite(Number(rawYr)) ? Number(rawYr) : null;
+  const pyqSession = String(rawPyq.session ?? raw.pyqSession ?? defPyq.session ?? '').trim();
+
   return {
     candidate: {
       type,
@@ -316,6 +329,12 @@ function normalizeAiQuestionItem(raw = {}, defaults = {}) {
       explanationHtml,
       difficulty,
       tags,
+      pyq: {
+        isPyq: pyqIsPyq,
+        examName: pyqIsPyq ? pyqExamName : '',
+        year: pyqIsPyq ? pyqYear : null,
+        session: pyqIsPyq ? pyqSession : '',
+      },
       language: String(raw.language || 'en').trim().toLowerCase(),
       marks: Number.isFinite(marks) ? marks : 1,
       negativeMarks: Number.isFinite(negativeMarks) ? negativeMarks : 0,
@@ -578,6 +597,12 @@ async function commitAiQuestions({
         syllabusNodes: item.syllabusNodeIds || [],
         syllabusTags: item.syllabusTags || [],
         questionSet: String(questionSet || item.data.questionSet || '').trim(),
+        pyq: {
+          isPyq: Boolean(item.data.pyq?.isPyq),
+          examName: item.data.pyq?.isPyq ? String(item.data.pyq.examName || '').trim() : '',
+          year: item.data.pyq?.isPyq && item.data.pyq.year ? Number(item.data.pyq.year) : null,
+          session: item.data.pyq?.isPyq ? String(item.data.pyq.session || '').trim() : '',
+        },
         type: item.data.type,
         difficulty: item.data.difficulty || 'medium',
         tags: item.data.tags || [],

@@ -13,6 +13,11 @@ function shuffleArray(arr) {
   return copy;
 }
 
+function formatPyqLabel(pyq) {
+  if (!pyq || !pyq.isPyq) return '';
+  return [pyq.examName, pyq.year, pyq.session].filter(Boolean).join(' ').trim();
+}
+
 function escapeRegex(value) {
   return String(value || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
@@ -444,7 +449,7 @@ async function getAttemptRunnerPayload(userId, attemptId) {
 
   const qIds = attempt.responses.map((r) => r.question);
   const qDocs = await Question.find({ _id: { $in: qIds } })
-    .select('_id type difficulty stemHtml options syllabusTags')
+    .select('_id type difficulty stemHtml options syllabusTags pyq')
     .lean();
   const qMap = new Map(qDocs.map((q) => [q._id.toString(), q]));
 
@@ -479,6 +484,7 @@ async function getAttemptRunnerPayload(userId, attemptId) {
         sectionId: sec.sectionId,
         type: q.type,
         difficulty: q.difficulty,
+        pyq: q.pyq?.isPyq ? { isPyq: true, label: formatPyqLabel(q.pyq) } : null,
         stemHtml: q.stemHtml,
         options: safeOptions,
         marks: r.marks,
@@ -696,12 +702,29 @@ async function gradeAndFinalizeAttempt(attempt, exam, { auto = false, now = new 
   return attempt;
 }
 
-async function submitAttempt(userId, attemptId, { auto = false } = {}) {
+async function submitAttempt(userId, attemptId, { auto = false, responses } = {}) {
   if (!mongoose.Types.ObjectId.isValid(attemptId)) {
     throw new ApiError(404, 'Attempt not found.');
   }
   const attempt = await ExamAttempt.findOne({ _id: attemptId, candidate: userId });
   if (!attempt) throw new ApiError(404, 'Attempt not found.');
+
+  if (attempt.status === 'in_progress' && Array.isArray(responses) && responses.length > 0) {
+    const respMap = new Map(attempt.responses.map((r) => [r.question.toString(), r]));
+    for (const item of responses) {
+      if (!item || !item.questionId) continue;
+      const target = respMap.get(String(item.questionId));
+      if (!target) continue;
+      if (Array.isArray(item.selectedOptionKeys)) target.selectedOptionKeys = item.selectedOptionKeys;
+      if (item.numericAnswer !== undefined) {
+        target.numericAnswer =
+          item.numericAnswer === '' || item.numericAnswer === null ? null : Number(item.numericAnswer);
+      }
+      if (item.textAnswer !== undefined) target.textAnswer = String(item.textAnswer || '');
+      if (item.markedForReview !== undefined) target.markedForReview = Boolean(item.markedForReview);
+      if (item.visited !== undefined) target.visited = Boolean(item.visited);
+    }
+  }
 
   if (attempt.status !== 'in_progress') {
     return {
@@ -778,6 +801,7 @@ async function getAttemptResult(userId, attemptId) {
       return {
         index: idx + 1,
         type: q?.type || '',
+        pyq: q?.pyq?.isPyq ? { isPyq: true, label: formatPyqLabel(q.pyq) } : null,
         stemHtml: q?.stemHtml || '',
         syllabusTags: q?.syllabusTags || [],
         marks: r.marks,
