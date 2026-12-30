@@ -105,39 +105,48 @@
         : 'bg-emerald-50 text-emerald-700 ring-emerald-200';
     const badgeLabel = n.status === 'weak' ? 'Weak' : n.status === 'average' ? 'Needs Work' : 'Strong';
     const barColor =
-      n.status === 'weak' ? 'bg-rose-500' : n.status === 'average' ? 'bg-amber-500' : 'bg-emerald-500';
+      n.status === 'weak'
+        ? 'bg-gradient-to-r from-indigo-500 via-violet-500 to-rose-500'
+        : n.status === 'average'
+        ? 'bg-gradient-to-r from-amber-400 to-orange-500'
+        : 'bg-gradient-to-r from-emerald-500 to-teal-500';
     const isSelected = state.node === n.node;
 
     return `
       <button
         type="button"
         data-pick-node="${escapeHtml(n.node)}"
-        class="w-full text-left px-5 py-3.5 hover:bg-slate-50 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${isSelected ? 'bg-indigo-50/60' : ''}"
+        class="w-full text-left px-5 py-4 hover:bg-slate-50 transition space-y-2.5 ${isSelected ? 'bg-indigo-50/60' : ''}"
       >
-        <div class="min-w-0 flex-1 space-y-1">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(n.node)}</span>
-            <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ${badgeClass}">${badgeLabel}</span>
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs sm:text-sm font-bold text-slate-900 truncate">${escapeHtml(n.node)}</span>
+            </div>
+            ${
+              showBreadcrumb && n.parentPath
+                ? `<p class="text-[11px] text-slate-400 truncate">${escapeHtml(n.parentPath)}</p>`
+                : ''
+            }
+            <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-500 tabular-nums">
+              <span>Faced: <strong class="text-slate-800">${n.faced}</strong></span>
+              <span class="text-emerald-600 font-medium">✓ ${n.correct}</span>
+              <span class="text-rose-600 font-medium">✗ ${n.wrong}</span>
+              <span class="text-slate-400">– ${n.unattempted}</span>
+              <span>Lost: <strong class="text-rose-600">${n.marksLost}m</strong></span>
+            </div>
           </div>
-          ${
-            showBreadcrumb && n.parentPath
-              ? `<p class="text-[11px] text-slate-400 truncate">${escapeHtml(n.parentPath)}</p>`
-              : ''
-          }
-          <div class="flex items-center gap-3 text-[11px] text-slate-500 tabular-nums">
-            <span>Faced: <strong class="text-slate-800">${n.faced}</strong></span>
-            <span class="text-emerald-600">✓ ${n.correct}</span>
-            <span class="text-rose-600">✗ ${n.wrong}</span>
-            <span class="text-amber-600">– ${n.unattempted}</span>
-            <span>Lost: <strong class="text-rose-600">${n.marksLost}</strong>m</span>
-          </div>
+          <span class="shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ring-1 ${badgeClass}">${badgeLabel}</span>
         </div>
 
-        <div class="flex items-center gap-2.5 shrink-0 sm:w-40">
+        <div class="flex items-center gap-3">
           <div class="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden">
             <div class="h-full rounded-full ${barColor}" style="width: ${n.accuracy}%"></div>
           </div>
-          <span class="w-11 text-right text-xs font-bold text-slate-900 tabular-nums">${n.accuracy}%</span>
+          <div class="text-right shrink-0">
+            <span class="text-xs font-bold text-slate-900 tabular-nums block leading-tight">${n.accuracy}%</span>
+            <span class="text-[10px] text-slate-400 block leading-tight">Accuracy</span>
+          </div>
         </div>
       </button>
     `;
@@ -515,8 +524,8 @@
   function switchMaTab(tabName) {
     root.querySelectorAll('.ma-tab-btn').forEach((btn) => {
       const active = btn.getAttribute('data-ma-tab') === tabName;
-      btn.classList.toggle('border-slate-900', active);
-      btn.classList.toggle('text-slate-900', active);
+      btn.classList.toggle('border-indigo-600', active);
+      btn.classList.toggle('text-indigo-600', active);
       btn.classList.toggle('font-semibold', active);
       btn.classList.toggle('border-transparent', !active);
       btn.classList.toggle('text-slate-500', !active);

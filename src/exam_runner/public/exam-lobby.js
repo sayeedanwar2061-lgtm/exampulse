@@ -13,11 +13,10 @@
   const nextBtn = document.getElementById('ex-lobby-next');
 
   const searchInput = document.getElementById('ex-lobby-search');
-  const availSelect = document.getElementById('ex-lobby-avail');
   const typeSelect = document.getElementById('ex-lobby-type');
-  const accessSelect = document.getElementById('ex-lobby-access');
   const sortSelect = document.getElementById('ex-lobby-sort');
   const resetBtn = document.getElementById('ex-lobby-reset');
+  const availPills = Array.from(document.querySelectorAll('[data-avail-pill]'));
 
   const kpiTotal = document.getElementById('ex-kpi-total');
   const kpiLive = document.getElementById('ex-kpi-live');
@@ -120,80 +119,102 @@
     } else {
       gridEl.innerHTML = exams
         .map((ex) => {
+          const isLive = !ex.windowClosed && ex.status === 'active';
+          const cardBorder = isLive
+            ? 'border-emerald-400 ring-1 ring-emerald-400/50'
+            : 'border-slate-200/90 hover:border-indigo-300';
           const badgeClass = ex.windowClosed
-            ? 'bg-slate-100 text-slate-600 ring-1 ring-slate-200'
-            : ex.status === 'active'
-            ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200'
-            : 'bg-indigo-50 text-indigo-700 ring-1 ring-indigo-200';
-          const badgeLabel = ex.windowClosed ? 'Closed' : ex.status === 'active' ? 'Live Now' : 'Scheduled';
-          const liveDot = !ex.windowClosed && ex.status === 'active'
+            ? 'bg-rose-50 text-rose-700'
+            : isLive
+            ? 'bg-emerald-50 text-emerald-700'
+            : 'bg-sky-50 text-sky-700';
+          const badgeLabel = ex.windowClosed ? 'Closed' : isLive ? 'Live Now' : 'Scheduled';
+          const liveDot = isLive
             ? '<span class="size-1.5 rounded-full bg-emerald-500 animate-pulse"></span>'
             : '';
 
           let actionHtml = '';
           if (ex.inProgressAttemptId) {
-            actionHtml = `<a href="/exams/${escapeHtml(ex.id)}/attempt/${escapeHtml(ex.inProgressAttemptId)}" class="rounded-xl bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700">Resume Exam</a>`;
+            actionHtml = `<a href="/exams/${escapeHtml(ex.id)}/attempt/${escapeHtml(ex.inProgressAttemptId)}" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 transition shadow-xs">Resume Exam</a>`;
           } else if (ex.canStart) {
-            actionHtml = `<button type="button" data-open-exam-preview="${escapeHtml(ex.id)}" class="rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-slate-800">Start Exam</button>`;
+            actionHtml = `<button type="button" data-open-exam-preview="${escapeHtml(ex.id)}" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-4 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 transition shadow-xs">Start Exam</button>`;
           } else if (ex.notStartedYet && ex.timing?.startsAt) {
-            actionHtml = `<span class="text-[11px] font-semibold text-indigo-600">Opens ${escapeHtml(new Date(ex.timing.startsAt).toLocaleDateString())}</span>`;
+            actionHtml = `<span class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600"><i data-lucide="calendar-clock" class="size-3.5"></i> Opens ${escapeHtml(new Date(ex.timing.startsAt).toLocaleDateString())}</span>`;
           } else if (ex.attemptsExhausted) {
-            actionHtml = `<span class="text-[11px] font-medium text-slate-400">Limit Reached</span>`;
+            actionHtml = `<span class="text-xs font-medium text-slate-400">Limit Reached</span>`;
           } else {
-            actionHtml = `<span class="text-[11px] font-medium text-slate-400">Closed</span>`;
+            actionHtml = `<span class="inline-flex items-center gap-1 text-xs font-medium text-slate-500"><i data-lucide="clock" class="size-3.5"></i> Closed</span>`;
           }
 
           return `
-            <div class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm flex flex-col justify-between gap-5 hover:shadow-md hover:border-indigo-200 transition-all duration-200">
-              <div class="space-y-3.5">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase ${badgeClass}">${liveDot}${badgeLabel}</span>
-                  <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 uppercase">${escapeHtml(ex.examType)}</span>
-                </div>
-
-                <div>
-                  <h2 class="text-base font-bold text-slate-900 line-clamp-2 leading-snug">${escapeHtml(ex.title)}</h2>
-                  <p class="text-xs text-slate-500 mt-1 flex items-center gap-1">
-                    <span>by ${escapeHtml(ex.organization?.name || 'Organization')}</span>
-                    ${
-                      ex.organization?.isVerified
-                        ? '<i data-lucide="badge-check" class="size-3.5 text-sky-500 inline-block"></i>'
-                        : ''
-                    }
-                  </p>
-                </div>
-
-                <div class="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-3 text-center text-[11px]">
+            <div class="rounded-2xl border ${cardBorder} bg-white overflow-hidden shadow-xs flex flex-col justify-between hover:shadow-md transition-all duration-200">
+              <div>
+                <div class="ep-hero-gradient px-5 py-4 text-white space-y-2.5">
                   <div>
-                    <span class="text-slate-400 block">Questions</span>
-                    <span class="font-bold text-slate-900 tabular-nums mt-0.5 block">${ex.questionCount}</span>
+                    <h2 class="text-base font-bold text-white line-clamp-2 leading-snug">${escapeHtml(ex.title)}</h2>
+                    <p class="text-xs text-slate-300 mt-1 flex items-center gap-1.5">
+                      <span>by ${escapeHtml(ex.organization?.name || 'Organization')}</span>
+                      ${
+                        ex.organization?.isVerified
+                          ? '<i data-lucide="badge-check" class="size-3.5 text-emerald-400 inline-block"></i>'
+                          : ''
+                      }
+                    </p>
                   </div>
-                  <div>
-                    <span class="text-slate-400 block">Marks</span>
-                    <span class="font-bold text-slate-900 tabular-nums mt-0.5 block">${ex.totalMarks}</span>
-                  </div>
-                  <div>
-                    <span class="text-slate-400 block">Duration</span>
-                    <span class="font-bold text-slate-900 tabular-nums mt-0.5 block">${ex.timing?.durationMinutes || 60}m</span>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide ${badgeClass}">${liveDot}${badgeLabel}</span>
+                    <span class="rounded-full bg-indigo-600 text-white px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide">${escapeHtml(ex.examType)}</span>
                   </div>
                 </div>
 
-                <div class="grid grid-cols-2 gap-x-3 gap-y-1.5 text-[11px] text-slate-600 pt-1">
-                  <div class="truncate"><span class="text-slate-400">Starts:</span> <span class="font-medium text-slate-800">${escapeHtml(formatDateTime(ex.timing?.startsAt))}</span></div>
-                  <div class="truncate"><span class="text-slate-400">Ends:</span> <span class="font-medium text-slate-800">${escapeHtml(formatDateTime(ex.timing?.endsAt))}</span></div>
-                  <div class="truncate"><span class="text-slate-400">Passing:</span> <span class="font-medium text-slate-800">${ex.passingPercentage ?? 40}%</span></div>
-                  <div class="truncate"><span class="text-slate-400">Posted:</span> <span class="font-medium text-slate-800">${escapeHtml(formatDateShort(ex.postedAt))}</span></div>
+                <div class="p-4 sm:p-5 space-y-3.5">
+                  <div class="grid grid-cols-3 divide-x divide-slate-200/80 rounded-2xl border border-slate-200/80 bg-slate-50/70 py-2.5 text-center">
+                    <div class="px-2">
+                      <span class="text-[11px] text-slate-500 block">Questions</span>
+                      <span class="text-base font-bold text-slate-900 tabular-nums mt-0.5 block">${ex.questionCount}</span>
+                    </div>
+                    <div class="px-2">
+                      <span class="text-[11px] text-slate-500 block">Marks</span>
+                      <span class="text-base font-bold text-slate-900 tabular-nums mt-0.5 block">${ex.totalMarks}</span>
+                    </div>
+                    <div class="px-2">
+                      <span class="text-[11px] text-slate-500 block">Duration</span>
+                      <span class="text-base font-bold text-slate-900 tabular-nums mt-0.5 block">${ex.timing?.durationMinutes || 60}m</span>
+                    </div>
+                  </div>
+
+                  <div class="space-y-1.5 text-xs text-slate-600">
+                    <div class="flex items-center gap-2">
+                      <i data-lucide="calendar" class="size-3.5 text-slate-400 shrink-0"></i>
+                      <span class="text-slate-400">Starts:</span>
+                      <span class="font-semibold text-slate-800 truncate">${escapeHtml(formatDateTime(ex.timing?.startsAt))}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <i data-lucide="calendar-check" class="size-3.5 text-slate-400 shrink-0"></i>
+                      <span class="text-slate-400">Ends:</span>
+                      <span class="font-semibold text-slate-800 truncate">${escapeHtml(formatDateTime(ex.timing?.endsAt))}</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 pt-0.5">
+                      <div class="flex items-center gap-2">
+                        <i data-lucide="target" class="size-3.5 text-slate-400 shrink-0"></i>
+                        <span class="text-slate-400">Passing:</span>
+                        <span class="font-semibold text-slate-800">${ex.passingPercentage ?? 40}%</span>
+                      </div>
+                      <div class="flex items-center gap-1.5 text-xs text-slate-500">
+                        <i data-lucide="zap" class="size-3.5 text-amber-500"></i>
+                        <span>Attempts: <strong class="text-slate-800">${ex.attemptsUsed}</strong>${ex.attemptsAllowed > 0 ? ` / ${ex.attemptsAllowed}` : ' / ∞'}</span>
+                      </div>
+                    </div>
+                  </div>
                 </div>
               </div>
 
-              <div class="pt-3.5 border-t border-slate-100 flex items-center justify-between gap-2">
-                <span class="text-[11px] text-slate-500">
-                  Attempts: <strong>${ex.attemptsUsed}</strong>${ex.attemptsAllowed > 0 ? ` / ${ex.attemptsAllowed}` : ' / ∞'}
-                </span>
+              <div class="px-4 sm:px-5 py-3 border-t border-slate-100 flex items-center justify-between gap-2 bg-slate-50/40">
+                <span class="text-[11px] text-slate-400">Posted ${escapeHtml(formatDateShort(ex.postedAt))}</span>
                 <div class="flex items-center gap-2">
                   ${
                     ex.latestSubmittedAttemptId
-                      ? `<a href="/exams/attempts/${escapeHtml(ex.latestSubmittedAttemptId)}/result" class="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Result</a>`
+                      ? `<a href="/exams/attempts/${escapeHtml(ex.latestSubmittedAttemptId)}/result" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50">Result</a>`
                       : ''
                   }
                   ${actionHtml}
@@ -250,12 +271,32 @@
     }, 250);
   });
 
+  function syncAvailPills() {
+    availPills.forEach((btn) => {
+      const active = btn.getAttribute('data-avail-pill') === state.availability;
+      btn.classList.toggle('bg-slate-900', active);
+      btn.classList.toggle('text-white', active);
+      btn.classList.toggle('font-semibold', active);
+      btn.classList.toggle('shadow-2xs', active);
+      btn.classList.toggle('text-slate-600', !active);
+      btn.classList.toggle('font-medium', !active);
+    });
+  }
+
+  availPills.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.availability = btn.getAttribute('data-avail-pill') || 'all';
+      state.page = 1;
+      syncAvailPills();
+      fetchExams();
+    });
+  });
+
   [
-    [availSelect, 'availability'],
     [typeSelect, 'examType'],
-    [accessSelect, 'accessMode'],
     [sortSelect, 'sort'],
   ].forEach(([el, key]) => {
+    if (!el) return;
     el.addEventListener('change', () => {
       state[key] = el.value;
       state.page = 1;
@@ -271,10 +312,9 @@
     state.accessMode = 'all';
     state.sort = 'live_first';
     searchInput.value = '';
-    availSelect.value = 'all';
-    typeSelect.value = 'all';
-    accessSelect.value = 'all';
-    sortSelect.value = 'live_first';
+    syncAvailPills();
+    if (typeSelect) typeSelect.value = 'all';
+    if (sortSelect) sortSelect.value = 'live_first';
     fetchExams();
   });
 

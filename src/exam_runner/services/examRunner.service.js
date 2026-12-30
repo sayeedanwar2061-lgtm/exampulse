@@ -77,14 +77,47 @@ async function listAvailableExamsForUser(userId, query = {}) {
 
   const filter = andConditions.length > 0 ? { ...baseFilter, $and: andConditions } : baseFilter;
 
-  let sortSpec = { status: 1, 'timing.startsAt': 1, updatedAt: -1 };
-  if (query.sort === 'newest') sortSpec = { createdAt: -1 };
-  else if (query.sort === 'ending_soon') sortSpec = { 'timing.endsAt': 1, createdAt: -1 };
-  else if (query.sort === 'duration_asc') sortSpec = { 'timing.durationMinutes': 1, createdAt: -1 };
-  else if (query.sort === 'marks_desc') sortSpec = { totalMarks: -1, createdAt: -1 };
+  const sortMode = query.sort || 'live_first';
+  let sortSpec = { createdAt: -1 };
+  if (sortMode === 'ending_soon') sortSpec = { 'timing.endsAt': 1, createdAt: -1 };
+  else if (sortMode === 'duration_asc') sortSpec = { 'timing.durationMinutes': 1, createdAt: -1 };
+  else if (sortMode === 'marks_desc') sortSpec = { totalMarks: -1, createdAt: -1 };
 
-  const [exams, total, allOpenMeta, userAttempts] = await Promise.all([
-    Exam.find(filter)
+  let examsPromise;
+  let totalPromise;
+
+  if (sortMode === 'live_first') {
+    const matchedMeta = await Exam.find(filter)
+      .select('_id timing.startsAt timing.endsAt createdAt')
+      .lean();
+    const getBucket = (m) => {
+      const sAt = m.timing?.startsAt ? new Date(m.timing.startsAt) : null;
+      const eAt = m.timing?.endsAt ? new Date(m.timing.endsAt) : null;
+      if (eAt && eAt <= now) return 2; // closed
+      if (sAt && sAt > now) return 1; // upcoming
+      return 0; // live
+    };
+    matchedMeta.sort((a, b) => {
+      const diff = getBucket(a) - getBucket(b);
+      if (diff !== 0) return diff;
+      return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+    });
+    const pageIds = matchedMeta.slice(skip, skip + limit).map((m) => m._id);
+    const idOrder = new Map(pageIds.map((id, idx) => [id.toString(), idx]));
+    totalPromise = Promise.resolve(matchedMeta.length);
+    examsPromise = pageIds.length
+      ? Exam.find({ _id: { $in: pageIds } })
+          .select(
+            'title description examType status organization syllabus questionCount effectiveQuestionCount totalMarks timing access.mode access.attemptsAllowed scoring.passingPercentage createdAt'
+          )
+          .populate('organization', 'fullName organization.name organization.isBlueTickVerified')
+          .populate('syllabus', 'title')
+          .lean()
+          .then((docs) => docs.sort((a, b) => idOrder.get(a._id.toString()) - idOrder.get(b._id.toString())))
+      : Promise.resolve([]);
+  } else {
+    totalPromise = Exam.countDocuments(filter);
+    examsPromise = Exam.find(filter)
       .select(
         'title description examType status organization syllabus questionCount effectiveQuestionCount totalMarks timing access.mode access.attemptsAllowed scoring.passingPercentage createdAt'
       )
@@ -93,8 +126,12 @@ async function listAvailableExamsForUser(userId, query = {}) {
       .limit(limit)
       .populate('organization', 'fullName organization.name organization.isBlueTickVerified')
       .populate('syllabus', 'title')
-      .lean(),
-    Exam.countDocuments(filter),
+      .lean();
+  }
+
+  const [exams, total, allOpenMeta, userAttempts] = await Promise.all([
+    examsPromise,
+    totalPromise,
     Exam.find({ status: { $in: ['active', 'scheduled'] } })
       .select('timing.startsAt timing.endsAt')
       .lean(),

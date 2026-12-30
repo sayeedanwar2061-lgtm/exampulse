@@ -114,7 +114,7 @@
             </a>
 
             <a
-              href="/dashboard#profile"
+              href="/account/overview#profile"
               data-side-nav="profile"
               class="group flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all"
             >
@@ -123,7 +123,7 @@
             </a>
 
             <a
-              href="/dashboard#modules"
+              href="/account/overview#modules"
               data-side-nav="modules"
               class="group flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-all"
             >
@@ -137,6 +137,14 @@
       <div>
         <p class="px-3 pb-2 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Account</p>
         <div class="space-y-1">
+          <a
+            href="/account/overview"
+            data-side-nav="account-overview"
+            class="group flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-[13px] font-medium transition-all <%= activeNav === 'account-overview' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900' %>"
+          >
+            <i data-lucide="user-circle" class="size-4 shrink-0 <%= activeNav === 'account-overview' ? 'text-indigo-300' : 'text-slate-400 group-hover:text-slate-700' %>"></i>
+            <span class="truncate">Account Overview</span>
+          </a>
           <a
             href="/account/security"
             data-side-nav="security"
@@ -210,7 +218,7 @@
   <!-- Main Content Shell -->
   <div class="flex-1 flex flex-col min-w-0 lg:pl-64">
     <!-- Top Header Bar -->
-    <header class="sticky top-0 z-20 h-16 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
+    <header class="sticky top-0 z-20 h-16 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
       <div class="h-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4">
         <!-- Mobile Brand / Desktop Breadcrumb -->
         <div class="flex items-center gap-3 min-w-0">
@@ -280,6 +288,10 @@
                 <i data-lucide="layout-dashboard" class="size-4 text-slate-400"></i>
                 Overview
               </a>
+              <a href="/account/overview" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 transition">
+                <i data-lucide="user-circle" class="size-4 text-slate-400"></i>
+                Account Overview
+              </a>
               <a href="/account/security" class="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 transition">
                 <i data-lucide="shield-check" class="size-4 text-slate-400"></i>
                 Security &amp; Sessions
@@ -303,4 +315,4 @@
       </div>
     </header>
 
-    <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+    <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 pb-24 lg:py-8">

@@ -7,45 +7,50 @@
 >
   <!-- Heading -->
   <div class="flex items-center gap-2.5 sm:gap-3">
-    <span class="flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600 ring-1 ring-indigo-600/15">
+    <span class="flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-indigo-300 shadow-xs">
       <i data-lucide="compass" class="size-4 sm:size-5"></i>
     </span>
-    <h1 class="text-lg sm:text-2xl font-bold tracking-tight text-slate-900">Explore Exams</h1>
+    <div>
+      <h1 class="text-lg sm:text-2xl font-bold tracking-tight text-slate-900">Explore Exams</h1>
+    </div>
   </div>
 
   <!-- KPI Strip (compact 4-col row on mobile) -->
-  <div class="grid grid-cols-4 gap-2 sm:gap-3.5">
-    <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs flex items-center justify-between gap-2">
+  <div class="grid grid-cols-4 gap-2.5 sm:gap-3.5">
+    <div class="rounded-2xl border border-slate-200/90 bg-white px-2.5 py-3 sm:p-4 shadow-xs text-center sm:text-left flex items-center justify-center sm:justify-between gap-2">
       <div class="min-w-0">
-        <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">Total</p>
-        <p id="ex-kpi-total" class="mt-0.5 sm:mt-1 text-lg sm:text-2xl font-bold text-slate-900 tabular-nums"><%= lobbyData.stats?.totalAvailable || 0 %></p>
+        <p class="text-[11px] font-medium text-slate-500 truncate">Total</p>
+        <p id="ex-kpi-total" class="mt-1 text-xl sm:text-2xl font-bold text-slate-900 tabular-nums"><%= lobbyData.stats?.totalAvailable || 0 %></p>
       </div>
       <span class="hidden sm:flex size-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600">
         <i data-lucide="layers" class="size-5"></i>
       </span>
     </div>
-    <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs flex items-center justify-between gap-2">
+    <div class="rounded-2xl border border-emerald-200 bg-white px-2.5 py-3 sm:p-4 shadow-xs text-center sm:text-left flex items-center justify-center sm:justify-between gap-2">
       <div class="min-w-0">
-        <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">Live</p>
-        <p id="ex-kpi-live" class="mt-0.5 sm:mt-1 text-lg sm:text-2xl font-bold text-emerald-600 tabular-nums"><%= lobbyData.stats?.liveCount || 0 %></p>
+        <p class="text-[11px] font-semibold text-emerald-700 truncate inline-flex items-center justify-center sm:justify-start gap-1.5">
+          <span class="size-1.5 rounded-full bg-emerald-500"></span>
+          Live
+        </p>
+        <p id="ex-kpi-live" class="mt-1 text-xl sm:text-2xl font-bold text-emerald-600 tabular-nums"><%= lobbyData.stats?.liveCount || 0 %></p>
       </div>
       <span class="hidden sm:flex size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
         <i data-lucide="radio" class="size-5"></i>
       </span>
     </div>
-    <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs flex items-center justify-between gap-2">
+    <div class="rounded-2xl border border-indigo-200 bg-white px-2.5 py-3 sm:p-4 shadow-xs text-center sm:text-left flex items-center justify-center sm:justify-between gap-2">
       <div class="min-w-0">
-        <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">Upcoming</p>
-        <p id="ex-kpi-upcoming" class="mt-0.5 sm:mt-1 text-lg sm:text-2xl font-bold text-indigo-600 tabular-nums"><%= lobbyData.stats?.upcomingCount || 0 %></p>
+        <p class="text-[11px] font-semibold text-indigo-600 truncate">Upcoming</p>
+        <p id="ex-kpi-upcoming" class="mt-1 text-xl sm:text-2xl font-bold text-indigo-600 tabular-nums"><%= lobbyData.stats?.upcomingCount || 0 %></p>
       </div>
       <span class="hidden sm:flex size-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
         <i data-lucide="calendar-clock" class="size-5"></i>
       </span>
     </div>
-    <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs flex items-center justify-between gap-2">
+    <div class="rounded-2xl border border-amber-200 bg-white px-2.5 py-3 sm:p-4 shadow-xs text-center sm:text-left flex items-center justify-center sm:justify-between gap-2">
       <div class="min-w-0">
-        <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">Active</p>
-        <p id="ex-kpi-progress" class="mt-0.5 sm:mt-1 text-lg sm:text-2xl font-bold text-amber-600 tabular-nums"><%= lobbyData.stats?.inProgressCount || 0 %></p>
+        <p class="text-[11px] font-semibold text-amber-700 truncate">Active</p>
+        <p id="ex-kpi-progress" class="mt-1 text-xl sm:text-2xl font-bold text-amber-600 tabular-nums"><%= lobbyData.stats?.inProgressCount || 0 %></p>
       </div>
       <span class="hidden sm:flex size-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
         <i data-lucide="timer" class="size-5"></i>
@@ -54,55 +59,52 @@
   </div>
 
   <!-- Filter & Sort Toolbar -->
-  <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs">
-    <div class="grid grid-cols-2 lg:grid-cols-6 gap-2 sm:gap-2.5">
-      <div class="col-span-2 relative">
-        <i data-lucide="search" class="size-3.5 sm:size-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+  <div class="rounded-2xl border border-slate-200/90 bg-white p-3 sm:p-4 shadow-xs space-y-2.5">
+    <div class="flex items-center gap-2">
+      <div class="relative flex-1 min-w-0">
+        <i data-lucide="search" class="size-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
         <input
           type="search"
           id="ex-lobby-search"
-          placeholder="Search exam title, topic, or tag..."
-          class="w-full rounded-xl border-slate-200 bg-slate-50/50 pl-8 sm:pl-9 pr-3 py-1.5 sm:py-2 text-xs text-slate-800 focus:bg-white"
+          placeholder="Search exam title, topic, or organization..."
+          class="w-full rounded-full border-slate-200 bg-slate-50/70 pl-9 pr-4 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white"
         />
       </div>
+      <button
+        type="button"
+        id="ex-lobby-reset"
+        class="inline-flex items-center gap-1.5 shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+        title="Reset filters"
+      >
+        <i data-lucide="rotate-ccw" class="size-3.5 text-slate-500"></i>
+        <span>Reset</span>
+      </button>
+    </div>
 
-      <select id="ex-lobby-avail" class="rounded-xl border-slate-200 bg-slate-50/50 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs text-slate-700">
-        <option value="all">All Windows</option>
-        <option value="live">Live Now</option>
-        <option value="upcoming">Upcoming</option>
-        <option value="closed">Closed</option>
-      </select>
+    <!-- Quick Status Tabs + Type & Sort -->
+    <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+      <div class="grid grid-cols-4 gap-1 rounded-full bg-slate-100 p-1 sm:flex-1">
+        <button type="button" data-avail-pill="all" class="ex-avail-pill rounded-full bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-white shadow-2xs transition">All</button>
+        <button type="button" data-avail-pill="live" class="ex-avail-pill rounded-full px-2.5 py-1.5 text-[11px] font-medium text-slate-600 hover:text-slate-900 transition">Live</button>
+        <button type="button" data-avail-pill="upcoming" class="ex-avail-pill rounded-full px-2.5 py-1.5 text-[11px] font-medium text-slate-600 hover:text-slate-900 transition">Upcoming</button>
+        <button type="button" data-avail-pill="closed" class="ex-avail-pill rounded-full px-2.5 py-1.5 text-[11px] font-medium text-slate-600 hover:text-slate-900 transition">Closed</button>
+      </div>
 
-      <select id="ex-lobby-type" class="rounded-xl border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-700">
-        <option value="all">All Exam Types</option>
-        <option value="scheduled">Scheduled Exam</option>
-        <option value="mock">Mock Test</option>
-        <option value="practice">Practice Test</option>
-      </select>
-
-      <select id="ex-lobby-access" class="rounded-xl border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-700">
-        <option value="all">All Access</option>
-        <option value="public">Public</option>
-        <option value="org_candidates">Organization</option>
-        <option value="access_code">Access Code</option>
-      </select>
-
-      <div class="col-span-2 lg:col-span-1 flex items-center gap-2">
-        <select id="ex-lobby-sort" class="flex-1 rounded-xl border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-700">
-          <option value="live_first">Sort: Live First</option>
-          <option value="newest">Sort: Newest</option>
-          <option value="ending_soon">Sort: Ending Soon</option>
-          <option value="duration_asc">Sort: Shortest</option>
-          <option value="marks_desc">Sort: Highest Marks</option>
+      <div class="grid grid-cols-2 gap-2 sm:w-auto sm:min-w-[300px]">
+        <select id="ex-lobby-type" class="w-full min-w-0 rounded-full border-slate-200 bg-slate-50/80 px-3 py-1.5 text-[11px] sm:text-xs font-medium text-slate-700 truncate">
+          <option value="all">All Types</option>
+          <option value="scheduled">Scheduled</option>
+          <option value="mock">Mock Test</option>
+          <option value="practice">Practice</option>
         </select>
-        <button
-          type="button"
-          id="ex-lobby-reset"
-          class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-          title="Reset filters"
-        >
-          Reset
-        </button>
+
+        <select id="ex-lobby-sort" class="w-full min-w-0 rounded-full border-slate-200 bg-slate-50/80 px-3 py-1.5 text-[11px] sm:text-xs font-medium text-slate-700 truncate">
+          <option value="live_first">Sort: Live First</option>
+          <option value="ending_soon">Ending Soon</option>
+          <option value="newest">Newest</option>
+          <option value="duration_asc">Shortest First</option>
+          <option value="marks_desc">Highest Marks</option>
+        </select>
       </div>
     </div>
   </div>
@@ -129,12 +131,12 @@
   <div class="fixed inset-0 bg-slate-950/55 backdrop-blur-[2px]" data-close-preview></div>
   <div class="relative min-h-screen flex items-center justify-center p-4">
     <div class="relative w-full max-w-2xl rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden">
-      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+      <div class="ep-hero-gradient px-6 py-4 flex items-center justify-between text-white">
         <div>
-          <h3 id="epv-title" class="text-base font-bold text-slate-900">Exam Instructions</h3>
-          <p id="epv-org" class="text-xs text-slate-500"></p>
+          <h3 id="epv-title" class="text-base font-bold text-white">Exam Instructions</h3>
+          <p id="epv-org" class="text-xs text-slate-300 mt-0.5"></p>
         </div>
-        <button type="button" data-close-preview class="rounded-lg p-1.5 text-slate-400 hover:text-slate-700">
+        <button type="button" data-close-preview class="rounded-lg p-1.5 text-slate-300 hover:bg-white/10 hover:text-white">
           <i data-lucide="x" class="size-5"></i>
         </button>
       </div>

@@ -11,6 +11,7 @@ router.get('/', pageController.renderHome);
 
 // Protected portal pages
 router.get('/dashboard', requireAuth, pageController.renderDashboard);
+router.get('/account/overview', requireAuth, pageController.renderAccountOverview);
 router.get('/account/security', requireAuth, pageController.renderSecurity);
 
 // Form logout fallback (CSRF protected)

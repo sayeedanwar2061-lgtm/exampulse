@@ -13,7 +13,7 @@
   const nextBtn = document.getElementById('res-next');
 
   const searchInput = document.getElementById('res-search');
-  const outcomeSelect = document.getElementById('res-outcome');
+  const outcomePills = Array.from(document.querySelectorAll('[data-outcome-pill]'));
   const typeSelect = document.getElementById('res-type');
   const sortSelect = document.getElementById('res-sort');
   const resetBtn = document.getElementById('res-reset');
@@ -47,6 +47,18 @@
     return m > 0 ? `${m}m ${rem}s` : `${rem}s`;
   }
 
+  function formatShortMonthDay(val) {
+    if (!val) return '—';
+    const d = new Date(val);
+    if (Number.isNaN(d.getTime())) return '—';
+    return `${d.getMonth() + 1}/${d.getDate()}`;
+  }
+
+  function shortExamType(t) {
+    const map = { scheduled: 'SCHED', mock: 'MOCK', practice: 'PRAC' };
+    return map[String(t || '').toLowerCase()] || String(t || '').toUpperCase();
+  }
+
   function renderData(data) {
     const results = data.results || [];
     const stats = data.stats || {};
@@ -75,62 +87,57 @@
     } else {
       listEl.innerHTML = results
         .map((r) => {
+          const isPassed = r.outcome === 'passed';
+          const leftAccent = isPassed ? 'border-l-4 border-l-emerald-500' : 'border-l-4 border-l-transparent';
+
           let outcomeBadge = '';
           if (r.outcome === 'pending') {
-            outcomeBadge = '<span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-200">Pending Release</span>';
-          } else if (r.outcome === 'passed') {
-            outcomeBadge = '<span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200">Passed</span>';
+            outcomeBadge = '<span class="rounded-md bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-700 ring-1 ring-amber-200/80">Pending</span>';
+          } else if (isPassed) {
+            outcomeBadge = '<span class="rounded-md bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-700 ring-1 ring-emerald-200/80">Passed</span>';
           } else {
-            outcomeBadge = '<span class="rounded-full bg-rose-50 px-2.5 py-0.5 text-[10px] font-semibold text-rose-700 ring-1 ring-rose-200">Not Passed</span>';
+            outcomeBadge = '<span class="rounded-md bg-rose-50 px-2 py-0.5 text-[10px] font-bold uppercase text-rose-700 ring-1 ring-rose-200/80">Not Passed</span>';
           }
 
+          const pctTextColor = isPassed ? 'text-emerald-600' : 'text-rose-600';
           const scoreHtml = r.showScore && r.score
             ? `
-              <div class="text-right min-w-[110px]">
-                <p class="text-sm font-bold text-slate-900 tabular-nums">${r.score.obtained} / ${r.score.total}</p>
-                <div class="mt-1 flex items-center justify-end gap-2">
-                  <div class="w-16 h-1.5 rounded-full bg-slate-100 overflow-hidden">
-                    <div class="h-full rounded-full ${r.outcome === 'passed' ? 'bg-emerald-500' : 'bg-rose-500'}" style="width: ${Math.max(0, Math.min(100, r.score.percentage || 0))}%"></div>
-                  </div>
-                  <span class="text-[11px] font-semibold text-slate-600 tabular-nums">${r.score.percentage}%</span>
-                </div>
+              <div class="w-16 sm:w-20 text-right tabular-nums">
+                <p class="text-xs sm:text-sm font-bold ${pctTextColor}">${r.score.percentage}%</p>
+                <p class="text-[11px] font-medium text-slate-500">${r.score.obtained}/${r.score.total}</p>
               </div>
             `
-            : '<span class="text-xs font-medium text-slate-400">Score hidden</span>';
+            : '<div class="w-16 sm:w-20 text-right text-[11px] text-slate-400">Hidden</div>';
+
+          const totalSec = Math.max(0, Number(r.timeSpentSeconds || 0));
+          const mins = Math.floor(totalSec / 60);
+          const secs = totalSec % 60;
 
           return `
-            <div class="p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:bg-slate-50/60 transition">
-              <div class="min-w-0 space-y-1">
-                <div class="flex flex-wrap items-center gap-2">
+            <a
+              href="/exams/attempts/${escapeHtml(r.id)}/result"
+              class="${leftAccent} px-3.5 sm:px-5 py-3.5 grid grid-cols-[1fr_auto_auto_32px] items-center gap-3 hover:bg-slate-50/80 transition"
+            >
+              <div class="min-w-0 space-y-1.5">
+                <p class="text-xs sm:text-sm font-bold text-slate-900 leading-snug line-clamp-2">${escapeHtml(r.examTitle)}</p>
+                <div class="flex flex-wrap items-center gap-1.5">
                   ${outcomeBadge}
-                  <span class="rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 uppercase">${escapeHtml(r.examType)}</span>
-                  <span class="text-[11px] text-slate-400">Attempt #${r.attemptNumber}</span>
-                </div>
-                <p class="text-sm font-bold text-slate-900 truncate">${escapeHtml(r.examTitle)}</p>
-                <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
-                  <span class="inline-flex items-center gap-1">
-                    by ${escapeHtml(r.organization?.name || 'Organization')}
-                    ${
-                      r.organization?.isVerified
-                        ? '<i data-lucide="badge-check" class="size-3.5 text-sky-500 inline-block"></i>'
-                        : ''
-                    }
-                  </span>
-                  <span>Submitted: ${r.submittedAt ? escapeHtml(new Date(r.submittedAt).toLocaleString()) : '—'}</span>
-                  <span>Time: ${escapeHtml(formatDuration(r.timeSpentSeconds))}</span>
+                  <span class="rounded-md bg-indigo-50 px-2 py-0.5 text-[10px] font-bold uppercase text-indigo-700 ring-1 ring-indigo-200/70">${escapeHtml(shortExamType(r.examType))}</span>
+                  <span class="text-[11px] font-medium text-slate-400 tabular-nums">${escapeHtml(formatShortMonthDay(r.submittedAt))}</span>
                 </div>
               </div>
 
-              <div class="flex items-center justify-between sm:justify-end gap-4 shrink-0">
-                ${scoreHtml}
-                <a
-                  href="/exams/attempts/${escapeHtml(r.id)}/result"
-                  class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-900 hover:text-white hover:border-slate-900 transition"
-                >
-                  View Report
-                </a>
+              ${scoreHtml}
+
+              <div class="w-12 sm:w-16 text-right tabular-nums">
+                <p class="text-xs sm:text-sm font-bold text-slate-800">${mins}m</p>
+                <p class="text-[11px] font-medium text-slate-400">${secs}s</p>
               </div>
-            </div>
+
+              <span class="flex size-8 items-center justify-center rounded-full bg-slate-900 text-white shadow-xs shrink-0">
+                <i data-lucide="arrow-right" class="size-4"></i>
+              </span>
+            </a>
           `;
         })
         .join('');
@@ -177,11 +184,32 @@
     }, 250);
   });
 
+  function syncOutcomePills() {
+    outcomePills.forEach((btn) => {
+      const active = btn.getAttribute('data-outcome-pill') === state.outcome;
+      btn.classList.toggle('bg-slate-900', active);
+      btn.classList.toggle('text-white', active);
+      btn.classList.toggle('font-semibold', active);
+      btn.classList.toggle('shadow-2xs', active);
+      btn.classList.toggle('text-slate-600', !active);
+      btn.classList.toggle('font-medium', !active);
+    });
+  }
+
+  outcomePills.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      state.outcome = btn.getAttribute('data-outcome-pill') || 'all';
+      state.page = 1;
+      syncOutcomePills();
+      fetchResults();
+    });
+  });
+
   [
-    [outcomeSelect, 'outcome'],
     [typeSelect, 'examType'],
     [sortSelect, 'sort'],
   ].forEach(([el, key]) => {
+    if (!el) return;
     el.addEventListener('change', () => {
       state[key] = el.value;
       state.page = 1;
@@ -196,9 +224,9 @@
     state.examType = 'all';
     state.sort = 'recent';
     searchInput.value = '';
-    outcomeSelect.value = 'all';
-    typeSelect.value = 'all';
-    sortSelect.value = 'recent';
+    syncOutcomePills();
+    if (typeSelect) typeSelect.value = 'all';
+    if (sortSelect) sortSelect.value = 'recent';
     fetchResults();
   });
 

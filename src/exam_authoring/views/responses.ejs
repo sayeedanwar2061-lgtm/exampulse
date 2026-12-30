@@ -8,27 +8,27 @@
   <script id="er-initial-data" type="application/json"><%- JSON.stringify(initialData || {}).replace(/</g, '\\u003c') %></script>
 
   <!-- Header -->
-  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+  <div class="ep-hero-gradient rounded-2xl p-5 sm:p-6 text-white shadow-sm flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
     <div class="min-w-0">
-      <div class="flex items-center gap-2 text-xs text-slate-500">
-        <a href="/org/exams" class="inline-flex items-center gap-1 font-medium text-slate-600 hover:text-slate-900">
+      <div class="flex items-center gap-2 text-xs text-slate-300">
+        <a href="/org/exams" class="inline-flex items-center gap-1 font-medium text-indigo-200 hover:text-white">
           <i data-lucide="arrow-left" class="size-3.5"></i>
           Back to Exams
         </a>
         <span>/</span>
         <span class="truncate">Responses</span>
       </div>
-      <h1 id="er-exam-title" class="mt-1 truncate text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+      <h1 id="er-exam-title" class="mt-1.5 truncate text-xl font-bold tracking-tight text-white sm:text-2xl">
         <%= initialData?.exam?.title || 'Exam Responses' %>
       </h1>
-      <p id="er-exam-meta" class="mt-0.5 text-xs text-slate-500"></p>
+      <p id="er-exam-meta" class="mt-0.5 text-xs text-slate-300"></p>
     </div>
 
     <div class="flex items-center gap-2 shrink-0">
       <button
         type="button"
         id="er-refresh-btn"
-        class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+        class="inline-flex items-center gap-1.5 rounded-xl bg-white/10 ring-1 ring-white/20 px-3.5 py-2 text-xs font-semibold text-white hover:bg-white/20 transition"
       >
         <i data-lucide="refresh-cw" class="size-3.5"></i>
         Refresh

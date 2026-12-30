@@ -1,4 +1,4 @@
-<%- include('../../../views/partials/app-start', { title: 'Overview', activeNav: 'dashboard' }) %>
+<%- include('../../../views/partials/app-start', { title: typeof title !== 'undefined' ? title : 'Overview', activeNav: typeof activeNav !== 'undefined' ? activeNav : 'dashboard' }) %>
 
 <%
   const isOrg = currentUser.accountType === 'organization';
@@ -49,68 +49,77 @@
       ];
 %>
 
+<div class="mb-5 flex items-center gap-2.5 sm:gap-3">
+  <span class="flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-indigo-300 shadow-xs">
+    <i data-lucide="user-circle" class="size-4 sm:size-5"></i>
+  </span>
+  <h1 class="text-lg sm:text-2xl font-bold tracking-tight text-slate-900">
+    <%= isOrg ? 'Organization Workspace' : 'Account & Security' %>
+  </h1>
+</div>
+
 <!-- Hero Card -->
-<section class="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white p-6 sm:p-8 shadow-2xs mb-6">
-  <div class="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-indigo-100/70 blur-3xl"></div>
-  <div class="pointer-events-none absolute -bottom-24 right-1/3 size-56 rounded-full bg-sky-100/50 blur-3xl"></div>
+<section class="ep-hero-gradient relative overflow-hidden rounded-2xl p-5 sm:p-8 text-white shadow-md mb-6">
+  <div class="pointer-events-none absolute -top-24 -right-24 size-72 rounded-full bg-indigo-500/20 blur-3xl"></div>
+  <div class="pointer-events-none absolute -bottom-24 right-1/3 size-56 rounded-full bg-sky-400/15 blur-3xl"></div>
 
   <div class="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
     <div class="flex items-start gap-4 min-w-0">
       <% if (currentUser.avatarUrl) { %>
-        <img src="<%= currentUser.avatarUrl %>" alt="" class="hidden sm:block size-14 rounded-2xl object-cover ring-2 ring-white shadow-md shrink-0" referrerpolicy="no-referrer" />
+        <img src="<%= currentUser.avatarUrl %>" alt="" class="hidden sm:block size-14 rounded-2xl object-cover ring-2 ring-white/25 shadow-md shrink-0" referrerpolicy="no-referrer" />
       <% } else { %>
-        <span class="hidden sm:flex size-14 shrink-0 items-center justify-center rounded-2xl bg-slate-900 text-lg font-semibold text-white shadow-md shadow-slate-900/15">
+        <span class="hidden sm:flex size-14 shrink-0 items-center justify-center rounded-2xl bg-white/15 text-lg font-semibold text-white ring-1 ring-white/25">
           <%= currentUser.initials %>
         </span>
       <% } %>
 
       <div class="min-w-0">
-        <div class="flex flex-wrap items-center gap-2 mb-2.5">
-          <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset <%= isOrg ? 'bg-sky-50 text-sky-700 ring-sky-600/20' : 'bg-indigo-50 text-indigo-700 ring-indigo-600/20' %>">
+        <div class="flex flex-wrap items-center justify-between sm:justify-start gap-2 mb-3">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-indigo-100 ring-1 ring-white/15">
             <i data-lucide="<%= isOrg ? 'building-2' : 'user' %>" class="size-3"></i>
             <%= isOrg ? 'Organization Workspace' : 'Individual Account' %>
           </span>
 
           <% if (currentUser.emailVerified) { %>
-            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
+            <span class="inline-flex items-center gap-1 rounded-full bg-emerald-500/25 px-3 py-1 text-[11px] font-semibold text-emerald-200 ring-1 ring-emerald-400/35">
               <i data-lucide="badge-check" class="size-3"></i>
               Verified
             </span>
           <% } %>
 
           <% if (currentUser.isDemo) { %>
-            <span class="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-600/20">
+            <span class="inline-flex items-center gap-1 rounded-full bg-amber-400/25 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200 ring-1 ring-amber-300/30">
               Demo Account
             </span>
           <% } %>
         </div>
 
-        <h1 class="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 flex flex-wrap items-center gap-2">
+        <h2 class="text-xl sm:text-3xl font-bold tracking-tight text-white flex flex-wrap items-center gap-2">
           <span>Welcome back, <%= currentUser.displayName %></span>
           <% if (isOrg && org && org.isBlueTickVerified) { %>
             <%- include('../../superadmin/views/partials/blue-tick', { size: 'size-6' }) %>
           <% } %>
-        </h1>
+        </h2>
 
-        <p class="mt-1.5 text-sm text-slate-500 max-w-2xl">
-          Signed in as <span class="font-medium text-slate-700 break-all"><%= currentUser.email %></span> with a rotating, database-verified JWT session.
+        <p class="mt-1.5 text-xs sm:text-sm text-slate-300 max-w-2xl">
+          Signed in as <span class="font-medium text-white break-all"><%= currentUser.email %></span> &middot; JWT Session
         </p>
       </div>
     </div>
 
-    <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+    <div class="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 shrink-0">
       <a
         href="#profile"
-        class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs sm:text-sm font-medium text-slate-700 shadow-2xs hover:bg-slate-50 transition"
+        class="inline-flex items-center justify-center gap-2 rounded-xl bg-white/10 ring-1 ring-white/20 px-4 py-2.5 text-xs sm:text-sm font-medium text-white hover:bg-white/20 transition"
       >
-        <i data-lucide="<%= isOrg ? 'building-2' : 'id-card' %>" class="size-4 text-slate-500"></i>
+        <i data-lucide="<%= isOrg ? 'building-2' : 'user' %>" class="size-4 text-indigo-200"></i>
         <span><%= isOrg ? 'Org Profile' : 'Profile' %></span>
       </a>
       <a
         href="/account/security"
-        class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-xs sm:text-sm font-medium text-white shadow-xs hover:bg-slate-800 transition"
+        class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-500/30 ring-1 ring-indigo-300/35 px-4 py-2.5 text-xs sm:text-sm font-medium text-white hover:bg-indigo-500/45 transition"
       >
-        <i data-lucide="shield-check" class="size-4 text-indigo-300"></i>
+        <i data-lucide="shield-check" class="size-4 text-indigo-200"></i>
         <span>Manage Security</span>
       </a>
     </div>

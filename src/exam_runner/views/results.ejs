@@ -7,91 +7,104 @@
 >
   <!-- Heading -->
   <div class="flex items-center gap-2.5 sm:gap-3">
-    <span class="flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-600/15">
+    <span class="flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-indigo-300 shadow-xs">
       <i data-lucide="award" class="size-4 sm:size-5"></i>
     </span>
     <h1 class="text-lg sm:text-2xl font-bold tracking-tight text-slate-900">My Results</h1>
   </div>
 
   <!-- KPI Strip (compact 4-col row on mobile) -->
-  <div class="grid grid-cols-4 gap-2 sm:gap-3.5">
-    <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs">
-      <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">Submitted</p>
-      <p id="res-kpi-total" class="mt-0.5 sm:mt-1 text-lg sm:text-2xl font-bold text-slate-900 tabular-nums"><%= resultsData.stats?.totalSubmitted || 0 %></p>
+  <div class="grid grid-cols-4 gap-2.5 sm:gap-3.5">
+    <div class="rounded-2xl border border-slate-200/90 bg-white p-3 sm:p-4 shadow-xs overflow-hidden">
+      <p class="text-[11px] font-medium text-slate-500 truncate">Submitted</p>
+      <p id="res-kpi-total" class="mt-1 text-lg sm:text-2xl font-bold text-slate-900 tabular-nums"><%= resultsData.stats?.totalSubmitted || 0 %></p>
+      <svg class="mt-1.5 h-3 w-full text-indigo-500/80" viewBox="0 0 80 14" fill="none"><path d="M2 12 L28 10 L54 6 L78 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </div>
-    <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs">
-      <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">Passed</p>
-      <p id="res-kpi-passed" class="mt-0.5 sm:mt-1 text-lg sm:text-2xl font-bold text-emerald-600 tabular-nums"><%= resultsData.stats?.passedCount || 0 %></p>
+    <div class="rounded-2xl border border-emerald-200/80 bg-white p-3 sm:p-4 shadow-xs overflow-hidden">
+      <p class="text-[11px] font-semibold text-emerald-700 truncate">Passed</p>
+      <p id="res-kpi-passed" class="mt-1 text-lg sm:text-2xl font-bold text-emerald-600 tabular-nums"><%= resultsData.stats?.passedCount || 0 %></p>
+      <svg class="mt-1.5 h-3 w-full text-emerald-500/80" viewBox="0 0 80 14" fill="none"><path d="M2 12 L30 11 L56 7 L78 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </div>
-    <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs">
-      <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">Average</p>
-      <p id="res-kpi-avg" class="mt-0.5 sm:mt-1 text-lg sm:text-2xl font-bold text-indigo-600 tabular-nums"><%= resultsData.stats?.avgPercentage || 0 %>%</p>
+    <div class="rounded-2xl border border-slate-200/90 bg-white p-3 sm:p-4 shadow-xs overflow-hidden">
+      <p class="text-[11px] font-medium text-slate-500 truncate">Average</p>
+      <p id="res-kpi-avg" class="mt-1 text-lg sm:text-2xl font-bold text-slate-900 tabular-nums"><%= resultsData.stats?.avgPercentage || 0 %>%</p>
+      <svg class="mt-1.5 h-3 w-full text-amber-500/80" viewBox="0 0 80 14" fill="none"><path d="M2 11 L32 10 L56 6 L78 9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </div>
-    <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs">
-      <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">Best</p>
-      <p id="res-kpi-best" class="mt-0.5 sm:mt-1 text-lg sm:text-2xl font-bold text-sky-600 tabular-nums"><%= resultsData.stats?.bestPercentage || 0 %>%</p>
+    <div class="rounded-2xl border border-emerald-200/80 bg-white p-3 sm:p-4 shadow-xs overflow-hidden">
+      <p class="text-[11px] font-semibold text-emerald-700 truncate">Best</p>
+      <p id="res-kpi-best" class="mt-1 text-lg sm:text-2xl font-bold text-emerald-600 tabular-nums"><%= resultsData.stats?.bestPercentage || 0 %>%</p>
+      <svg class="mt-1.5 h-3 w-full text-emerald-500/80" viewBox="0 0 80 14" fill="none"><path d="M2 12 L26 9 L50 11 L78 2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </div>
   </div>
 
   <!-- Filter & Sort Toolbar -->
-  <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs">
-    <div class="grid grid-cols-2 lg:grid-cols-5 gap-2 sm:gap-2.5">
-      <div class="col-span-2 relative">
-        <i data-lucide="search" class="size-3.5 sm:size-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+  <div class="rounded-2xl border border-slate-200/90 bg-white p-3 sm:p-4 shadow-xs space-y-2.5">
+    <div class="flex items-center gap-2">
+      <div class="relative flex-1 min-w-0">
+        <i data-lucide="search" class="size-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
         <input
           type="search"
           id="res-search"
           placeholder="Search by exam title or organization..."
-          class="w-full rounded-xl border-slate-200 bg-slate-50/50 pl-8 sm:pl-9 pr-3 py-1.5 sm:py-2 text-xs text-slate-800 focus:bg-white"
+          class="w-full rounded-full border-slate-200 bg-slate-50/70 pl-9 pr-4 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:bg-white"
         />
       </div>
+      <button
+        type="button"
+        id="res-reset"
+        class="inline-flex items-center gap-1.5 shrink-0 rounded-full border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+      >
+        <i data-lucide="rotate-ccw" class="size-3.5 text-slate-500"></i>
+        <span>Reset</span>
+      </button>
+    </div>
 
-      <select id="res-outcome" class="rounded-xl border-slate-200 bg-slate-50/50 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs text-slate-700">
-        <option value="all">All Outcomes</option>
-        <option value="passed">Passed</option>
-        <option value="failed">Not Passed</option>
-        <option value="pending">Pending Release</option>
-      </select>
+    <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+      <div class="grid grid-cols-3 gap-1 rounded-full bg-slate-100 p-1 sm:flex-1">
+        <button type="button" data-outcome-pill="all" class="res-outcome-pill rounded-full bg-slate-900 px-3 py-1.5 text-[11px] font-semibold text-white shadow-2xs transition">All</button>
+        <button type="button" data-outcome-pill="passed" class="res-outcome-pill rounded-full px-3 py-1.5 text-[11px] font-medium text-slate-600 hover:text-slate-900 transition">Passed</button>
+        <button type="button" data-outcome-pill="failed" class="res-outcome-pill rounded-full px-3 py-1.5 text-[11px] font-medium text-slate-600 hover:text-slate-900 transition">Not Passed</button>
+      </div>
 
-      <select id="res-type" class="rounded-xl border-slate-200 bg-slate-50/50 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs text-slate-700">
-        <option value="all">All Exam Types</option>
-        <option value="scheduled">Scheduled Exam</option>
-        <option value="mock">Mock Test</option>
-        <option value="practice">Practice Test</option>
-      </select>
-
-      <div class="col-span-2 lg:col-span-1 flex items-center gap-2">
-        <select id="res-sort" class="flex-1 rounded-xl border-slate-200 bg-slate-50/50 px-2.5 sm:px-3 py-1.5 sm:py-2 text-[11px] sm:text-xs text-slate-700">
-          <option value="recent">Sort: Most Recent</option>
-          <option value="score_desc">Sort: Highest Score</option>
-          <option value="score_asc">Sort: Lowest Score</option>
+      <div class="grid grid-cols-2 gap-2 sm:w-auto sm:min-w-[300px]">
+        <select id="res-type" class="w-full min-w-0 rounded-full border-slate-200 bg-slate-50/80 px-3 py-1.5 text-[11px] sm:text-xs font-medium text-slate-700 truncate">
+          <option value="all">All Types</option>
+          <option value="scheduled">Scheduled</option>
+          <option value="mock">Mock Test</option>
+          <option value="practice">Practice</option>
         </select>
-        <button
-          type="button"
-          id="res-reset"
-          class="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
-        >
-          Reset
-        </button>
+
+        <select id="res-sort" class="w-full min-w-0 rounded-full border-slate-200 bg-slate-50/80 px-3 py-1.5 text-[11px] sm:text-xs font-medium text-slate-700 truncate">
+          <option value="recent">Sort: Most Recent</option>
+          <option value="score_desc">Highest Score</option>
+          <option value="score_asc">Lowest Score</option>
+        </select>
       </div>
     </div>
   </div>
 
-  <!-- Results List -->
-  <div class="rounded-2xl border border-slate-200/80 bg-white shadow-2xs overflow-hidden">
-    <div id="res-list" class="divide-y divide-slate-100"></div>
+  <!-- Structured Results Table Card -->
+  <div class="rounded-2xl border border-slate-200/90 bg-white shadow-xs overflow-hidden">
+    <div class="ep-hero-gradient px-3.5 sm:px-5 py-2.5 grid grid-cols-[1fr_auto_auto_32px] items-center gap-3 text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-200">
+      <span>Exam</span>
+      <span class="w-16 sm:w-20 text-right">Score</span>
+      <span class="w-12 sm:w-16 text-right">Time</span>
+      <span class="sr-only">Open</span>
+    </div>
 
-    <!-- Pagination Footer -->
-    <div class="px-4 sm:px-5 py-3 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-600">
-      <span id="res-page-info">Showing 0 results</span>
-      <div class="flex items-center gap-2">
-        <button type="button" id="res-prev" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold hover:bg-slate-50 disabled:opacity-40" disabled>
-          ← Previous
-        </button>
-        <button type="button" id="res-next" class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 font-semibold hover:bg-slate-50 disabled:opacity-40" disabled>
-          Next →
-        </button>
-      </div>
+    <div id="res-list" class="divide-y divide-slate-100"></div>
+  </div>
+
+  <!-- Pagination Footer -->
+  <div class="rounded-2xl border border-slate-200/90 bg-white px-4 sm:px-5 py-3.5 flex flex-col sm:flex-row items-center justify-between gap-2.5 text-xs text-slate-600 shadow-xs">
+    <span id="res-page-info">Showing 0 results</span>
+    <div class="flex items-center gap-2">
+      <button type="button" id="res-prev" class="rounded-full border border-slate-200 bg-white px-4 py-1.5 font-semibold hover:bg-slate-50 disabled:opacity-40" disabled>
+        ← Previous
+      </button>
+      <button type="button" id="res-next" class="rounded-full border border-slate-200 bg-white px-4 py-1.5 font-semibold hover:bg-slate-50 disabled:opacity-40" disabled>
+        Next →
+      </button>
     </div>
   </div>
 </div>

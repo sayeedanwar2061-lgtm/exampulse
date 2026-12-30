@@ -8,20 +8,20 @@
   <!-- Heading + Range Selector -->
   <div class="flex flex-wrap items-center justify-between gap-3">
     <div class="flex items-center gap-2.5 sm:gap-3">
-      <span class="flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-600/15">
+      <span class="flex size-9 sm:size-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-indigo-300 shadow-xs">
         <i data-lucide="bar-chart-3" class="size-4 sm:size-5"></i>
       </span>
       <h1 class="text-lg sm:text-2xl font-bold tracking-tight text-slate-900">Mistakes Analyser</h1>
     </div>
 
     <div class="flex items-center gap-2">
-      <select id="ma-global-exam-type" class="rounded-xl border-slate-200 bg-white px-3 py-1.5 sm:py-2 text-xs font-semibold text-slate-700 shadow-2xs">
+      <select id="ma-global-exam-type" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 sm:py-2 text-xs font-semibold text-slate-700 shadow-2xs">
         <option value="all">All Exam Types</option>
         <option value="scheduled">Scheduled</option>
         <option value="mock">Mock</option>
         <option value="practice">Practice</option>
       </select>
-      <select id="ma-range-select" class="rounded-xl border-slate-200 bg-white px-3 py-1.5 sm:py-2 text-xs font-semibold text-slate-700 shadow-2xs">
+      <select id="ma-range-select" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 sm:py-2 text-xs font-semibold text-slate-700 shadow-2xs">
       <option value="all">All Time</option>
       <option value="6m">Last 6 Months</option>
       <option value="3m">Last 3 Months</option>
@@ -33,42 +33,42 @@
     </div>
   </div>
 
-  <!-- KPI Strip (compact 4-col row on mobile) -->
-  <div class="grid grid-cols-4 gap-2 sm:gap-3.5">
-    <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs">
-      <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">Accuracy</p>
-      <p id="ma-kpi-acc" class="mt-0.5 sm:mt-1 text-lg sm:text-2xl font-bold text-slate-900 tabular-nums"><%= analyticsData.summary?.overallAccuracy || 0 %>%</p>
+  <!-- KPI Strip (2x2 on mobile, 4-col on desktop) -->
+  <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5">
+    <div class="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-2xs">
+      <p class="text-[11px] font-medium text-slate-500 truncate">Accuracy</p>
+      <p id="ma-kpi-acc" class="mt-1 text-xl sm:text-2xl font-bold text-slate-900 tabular-nums"><%= analyticsData.summary?.overallAccuracy || 0 %>%</p>
       <p id="ma-kpi-faced" class="hidden sm:block mt-0.5 text-[11px] text-slate-400 tabular-nums">
         <%= analyticsData.summary?.correctCount || 0 %> / <%= analyticsData.summary?.totalQuestionsFaced || 0 %> correct
       </p>
     </div>
 
-    <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs">
-      <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">Wrong</p>
-      <p id="ma-kpi-wrong" class="mt-0.5 sm:mt-1 text-lg sm:text-2xl font-bold text-rose-600 tabular-nums"><%= analyticsData.summary?.wrongCount || 0 %></p>
+    <div class="rounded-2xl border border-rose-200/70 bg-white p-3.5 sm:p-4 shadow-2xs">
+      <p class="text-[11px] font-medium text-slate-500 truncate">Wrong</p>
+      <p id="ma-kpi-wrong" class="mt-1 text-xl sm:text-2xl font-bold text-rose-600 tabular-nums"><%= analyticsData.summary?.wrongCount || 0 %></p>
       <p id="ma-kpi-neg" class="hidden sm:block mt-0.5 text-[11px] text-slate-400 tabular-nums">
         -<%= analyticsData.summary?.negativeMarksLost || 0 %> negative marks
       </p>
     </div>
 
-    <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs">
-      <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">Skipped</p>
-      <p id="ma-kpi-skip" class="mt-0.5 sm:mt-1 text-lg sm:text-2xl font-bold text-amber-600 tabular-nums"><%= analyticsData.summary?.unattemptedCount || 0 %></p>
+    <div class="rounded-2xl border border-slate-200/90 bg-white p-3.5 sm:p-4 shadow-2xs">
+      <p class="text-[11px] font-medium text-slate-500 truncate">Skipped</p>
+      <p id="ma-kpi-skip" class="mt-1 text-xl sm:text-2xl font-bold text-slate-900 tabular-nums"><%= analyticsData.summary?.unattemptedCount || 0 %></p>
       <p id="ma-kpi-lost" class="hidden sm:block mt-0.5 text-[11px] text-slate-400 tabular-nums">
         <%= analyticsData.summary?.totalMarksLost || 0 %> marks missed
       </p>
     </div>
 
-    <div class="rounded-xl sm:rounded-2xl border border-slate-200/80 bg-white p-2.5 sm:p-4 shadow-2xs">
-      <p class="text-[10px] sm:text-[11px] font-medium text-slate-500 truncate">Weak Nodes</p>
-      <p id="ma-kpi-weak" class="mt-0.5 sm:mt-1 text-lg sm:text-2xl font-bold text-indigo-600 tabular-nums"><%= analyticsData.summary?.weakNodesCount || 0 %></p>
+    <div class="rounded-2xl border border-indigo-200/70 bg-white p-3.5 sm:p-4 shadow-2xs">
+      <p class="text-[11px] font-medium text-slate-500 truncate">Weak Nodes</p>
+      <p id="ma-kpi-weak" class="mt-1 text-xl sm:text-2xl font-bold text-indigo-600 tabular-nums"><%= analyticsData.summary?.weakNodesCount || 0 %></p>
       <p class="hidden sm:block mt-0.5 text-[11px] text-slate-400">Below 50% accuracy</p>
     </div>
   </div>
 
   <!-- 3-Tab Navigation -->
   <div class="border-b border-slate-200 flex items-center gap-1 overflow-x-auto">
-    <button type="button" data-ma-tab="topics" class="ma-tab-btn px-4 py-2.5 text-xs font-semibold border-b-2 border-slate-900 text-slate-900 whitespace-nowrap">
+    <button type="button" data-ma-tab="topics" class="ma-tab-btn px-4 py-2.5 text-xs font-semibold border-b-2 border-indigo-600 text-indigo-600 whitespace-nowrap">
       Weak Topics
     </button>
     <button type="button" data-ma-tab="difficulty" class="ma-tab-btn px-4 py-2.5 text-xs font-medium border-b-2 border-transparent text-slate-500 hover:text-slate-900 whitespace-nowrap">
